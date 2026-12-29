@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" role="img"
+     aria-labelledby="bqrp-title bqrp-desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="bqrp-title">Bitcoin Quantum Recovery Protocol (BQRP) overview</title>
+  <desc id="bqrp-desc">Three modular research drafts. BQRP-1 Shield registers
+    pre-commitments binding legacy UTXOs to post-quantum destinations before
+    any quantum break. BQRP-2 Rescue freezes exposed outputs and opens
+    snapshot claims under five tiers: T1 pre-commitment, T2 zero-knowledge
+    seed proof, T3 commit-reveal, T4 restricted custodian attestation, and
+    T5 unprovable coins frozen. BQRP-3 Continuity excises only decisive, cryptographic/canary-grade proven theft
+    transactions and replays legitimate ones instead of rolling back the
+    chain. Suspected and unknown transactions are treated as legitimate. "Lossless" means balance-preserving before fees and costs, only for qualifying owners.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7"
+            markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="660" fill="#ffffff"/>
+
+  <text x="600" y="52" text-anchor="middle" font-size="30" font-weight="700" fill="#0f172a">
+    Bitcoin Quantum Recovery Protocol (BQRP)
+  </text>
+  <text x="600" y="82" text-anchor="middle" font-size="16" fill="#475569">
+    Research drafts for discussion — not submitted or assigned BIPs
+  </text>
+
+  <!-- Phase boxes -->
+  <g>
+    <rect x="40" y="120" width="340" height="190" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <text x="210" y="158" text-anchor="middle" font-size="21" font-weight="700" fill="#1e3a8a">BQRP-1 · Shield</text>
+    <text x="210" y="186" text-anchor="middle" font-size="15" font-weight="600" fill="#1d4ed8">Before any quantum break</text>
+    <text x="210" y="220" text-anchor="middle" font-size="15" fill="#1e293b">Pre-commitment registry</text>
+    <text x="210" y="244" text-anchor="middle" font-size="15" fill="#1e293b">Legacy UTXO → PQ destination</text>
+    <text x="210" y="268" text-anchor="middle" font-size="15" fill="#1e293b">Salted hash anchor · batched Merkle roots</text>
+    <text x="210" y="292" text-anchor="middle" font-size="15" fill="#1e293b">Earliest matured commitment wins</text>
+  </g>
+
+  <g>
+    <rect x="430" y="120" width="340" height="190" rx="14" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+    <text x="600" y="158" text-anchor="middle" font-size="21" font-weight="700" fill="#7c2d12">BQRP-2 · Rescue</text>
+    <text x="600" y="186" text-anchor="middle" font-size="15" font-weight="600" fill="#c2410c">If a break arrives first</text>
+    <text x="600" y="220" text-anchor="middle" font-size="15" fill="#1e293b">Evidence-triggered freeze</text>
+    <text x="600" y="244" text-anchor="middle" font-size="15" fill="#1e293b">Pre-attack UTXO snapshot</text>
+    <text x="600" y="268" text-anchor="middle" font-size="15" fill="#1e293b">Tiered claims into PQ outputs</text>
+    <text x="600" y="292" text-anchor="middle" font-size="15" fill="#1e293b">Destination-bound proofs · nullifiers</text>
+  </g>
+
+  <g>
+    <rect x="820" y="120" width="340" height="190" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+    <text x="990" y="158" text-anchor="middle" font-size="21" font-weight="700" fill="#14532d">BQRP-3 · Continuity</text>
+    <text x="990" y="186" text-anchor="middle" font-size="15" font-weight="600" fill="#15803d">Preserve honest history</text>
+    <text x="990" y="220" text-anchor="middle" font-size="15" fill="#1e293b">Excise decisive proven theft only</text>
+    <text x="990" y="244" text-anchor="middle" font-size="15" fill="#1e293b">Replay legitimate transactions</text>
+    <text x="990" y="268" text-anchor="middle" font-size="15" fill="#1e293b">No full-chain rollback</text>
+    <text x="990" y="292" text-anchor="middle" font-size="15" fill="#1e293b">21M cap · ownership continuity</text>
+  </g>
+
+  <line x1="384" y1="215" x2="424" y2="215" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <line x1="774" y1="215" x2="814" y2="215" stroke="#475569" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- Claim tiers -->
+  <text x="600" y="362" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">
+    BQRP-2 claim tiers — proof a quantum attacker cannot forge
+  </text>
+
+  <g font-size="14">
+    <rect x="40" y="384" width="212" height="118" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+    <text x="146" y="414" text-anchor="middle" font-weight="700" fill="#1e3a8a">T1 · Pre-commitment</text>
+    <text x="146" y="442" text-anchor="middle" fill="#334155">BQRP-1 registry</text>
+    <text x="146" y="464" text-anchor="middle" fill="#334155">Strongest tier</text>
+
+    <rect x="272" y="384" width="212" height="118" rx="12" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+    <text x="378" y="414" text-anchor="middle" font-weight="700" fill="#4c1d95">T2 · ZK seed proof</text>
+    <text x="378" y="442" text-anchor="middle" fill="#334155">Prove seed knowledge</text>
+    <text x="378" y="464" text-anchor="middle" fill="#334155">without revealing it</text>
+
+    <rect x="504" y="384" width="212" height="118" rx="12" fill="#ffffff" stroke="#0891b2" stroke-width="1.5"/>
+    <text x="610" y="414" text-anchor="middle" font-weight="700" fill="#164e63">T3 · Commit-reveal</text>
+    <text x="610" y="442" text-anchor="middle" fill="#334155">Unexposed public keys</text>
+    <text x="610" y="464" text-anchor="middle" fill="#334155">Q1/Q2 only</text>
+
+    <rect x="736" y="384" width="212" height="118" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+    <text x="842" y="414" text-anchor="middle" font-weight="700" fill="#78350f">T4 · Custodian</text>
+    <text x="842" y="442" text-anchor="middle" fill="#334155">Identifiable custodial</text>
+    <text x="842" y="464" text-anchor="middle" fill="#334155">UTXOs only</text>
+
+    <rect x="968" y="384" width="192" height="118" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+    <text x="1064" y="414" text-anchor="middle" font-weight="700" fill="#7f1d1d">T5 · Unprovable</text>
+    <text x="1064" y="442" text-anchor="middle" fill="#334155">Frozen</text>
+    <text x="1064" y="464" text-anchor="middle" fill="#334155">Never reallocated</text>
+  </g>
+
+  <line x1="600" y1="314" x2="600" y2="338" stroke="#475569" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="190" y="540" width="820" height="64" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="600" y="568" text-anchor="middle" font-size="16" font-weight="600" fill="#0f172a">
+    “Lossless” = balance-preserving before fees/costs, qualifying owners only.
+  </text>
+  <text x="600" y="592" text-anchor="middle" font-size="14" fill="#475569">
+    Exposed coins with no proof cannot be distinguished from an attacker’s — they stay frozen.
+  </text>
+
+  <text x="600" y="638" text-anchor="middle" font-size="13" fill="#64748b">
+    Beyondgold21 Co., Ltd. · Algorithm-agile PQ signatures (ML-DSA / SLH-DSA / SHRINCS-class) · Parameters provisional
+  </text>
+</svg>

@@ -1,0 +1,56 @@
+name: Prior art
+description: >-
+  Point us at existing work BQRP should cite, compose with, or
+  differentiate itself from.
+title: "[prior-art] "
+labels: ["prior-art"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Missing prior art is a documentation bug. Thank you for fixing it.
+        Especially relevant: BIP-360, BIP-361, PACTs, Bitcoin Quantum
+        Parachute (BQP), ES8, Waystone/SHRINCS, Hourglass and other
+        rate-limit proposals, the BitMEX canary proposal, ZK seed-proof
+        research, and mailing-list / Delving Bitcoin threads. Please give
+        primary links with authors and dates.
+  - type: input
+    id: title
+    attributes:
+      label: Title of the work
+    validations:
+      required: true
+  - type: input
+    id: authors
+    attributes:
+      label: Authors
+      description: As credited by the source.
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: Canonical URL (repository, paper, thread).
+      placeholder: "https://"
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Date / status
+      placeholder: "e.g. draft BIP, last updated 2026-02; or Delving thread, 2025-11"
+  - type: textarea
+    id: relevance
+    attributes:
+      label: Relevance to BQRP
+      description: >-
+        Which BQRP draft(s) and mechanism(s) does this overlap? Does BQRP
+        duplicate it, depend on it, contradict it, or extend it?
+    validations:
+      required: true
+  - type: textarea
+    id: delta
+    attributes:
+      label: Suggested citation or text change
+      description: >-
+        Where should this be cited, and should any BQRP claim be narrowed
+        or corrected in light of it?

@@ -1,0 +1,262 @@
+# Prior Art and Relationship to Existing Work
+
+BQRP is a modular synthesis, not a claim to have invented pre-commitments,
+canaries, emergency freezes, snapshot claims, or post-quantum signatures. Many
+of its ingredients appear in earlier Bitcoin research and proposals.
+
+This document records the relationship honestly so reviewers can compare BQRP
+with existing work, identify duplication, and decide whether any part of BQRP
+adds value.
+
+## 1. Summary
+
+Primary sources are cited with author, date, and status where known. Status
+means status at last check for this draft and must be re-verified before any
+formal submission.
+
+| Existing work | Author / date / status | Main idea | Relationship to BQRP |
+| --- | --- | --- | --- |
+| [BIP-360 P2MR](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki) | Hunter Beast, Ethan Heilman, Isabel Foxen Duke; draft BIP, not activated | Output type that avoids exposing a Taproot key-path public key | BQRP destinations should align with P2MR-style hidden-key outputs |
+| [BIP-361](https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki) | Jameson Lopp et al.; draft BIP, not activated | Scheduled post-quantum migration and legacy-signature sunset with rescue concepts | BQRP Rescue addresses a sudden break before an orderly sunset completes |
+| PACTs | Dan Robinson, May 1, 2026; research proposal (primary Paradigm post; see §4) | Private timestamped proof of address control, later proven with a STARK | Direct prior art for Shield; may be simpler and preferable |
+| [Bitcoin Quantum Parachute (BQP)](https://delvingbitcoin.org/t/bitcoin-quantum-parachute-bqp-a-dormant-emergency-plan-for-the-quantum-transition/3958) | Ali Mizani, Dec 22, 2026; Delving Bitcoin proposal | Pre-registered SLH-DSA second key and dormant emergency rule | Direct prior art for Shield/Rescue; may be simpler and preferable |
+| [ES8 evidence-graded settlement](https://delvingbitcoin.org/t/evidence-graded-settlement-handling-quantum-vulnerable-coins-without-a-freeze-spec-prototype-second-implementation/3615) | Jonathan Bulkeley; Delving Bitcoin spec/prototype | Classify post-trigger spends by evidence; escrow/challenge settlement without a blanket freeze | Alternative settlement philosophy; may be simpler and preferable to freeze-plus-snapshot |
+| [Waystone](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789) | Delving Bitcoin proposal (see thread for authorship/status) | Bitcoin-oriented cryptography upgrade, incl. SHRINCS-direction signatures | Candidate destination/signature direction; BQRP remains algorithm-agile |
+| [Hourglass](https://github.com/cryptoquick/bips/blob/hourglass/bip-hourglass.mediawiki) | Hunter Beast & Michael Casey; draft BIP text | Rate-limiting / delayed spends from vulnerable outputs | Alternative or complement to a hard freeze |
+| [Rate-limit exposed-key coins after the sunset](https://delvingbitcoin.org/t/rate-limit-exposed-key-coins-after-the-sunset-instead-of-freezing-them/4062) | Delving Bitcoin thread (see thread for authorship/date) | Slow vulnerable-output spends instead of freezing them | Alternative or complement to Rescue's freeze |
+| Quantum canary (BitMEX) | BitMEX Research, Apr 2026; summarized at [qdayindex](https://qdayindex.com/learn/would-we-know-quantum-attack/) pending primary citation | Canary outputs whose spend evidences key derivation | Prior art for BQRP trigger evidence; not a BQRP invention |
+| Commit-and-reveal / Fawkescoin lineage | Long-standing protocol literature | Commit to a destination before revealing authorization data | Basis for T3 unexposed-key claims |
+
+## 2. BIP-360: Pay-to-Merkle-Root
+
+BIP-360 proposes a Pay-to-Merkle-Root output type that removes Taproot's
+key-path spend, reducing long-term public-key exposure. It is primarily an
+output-type proposal, not a complete post-quantum signature or recovery
+system.
+
+BQRP should not compete with BIP-360 by inventing an incompatible destination
+format without justification. Shield destination commitments and Rescue claim
+outputs should be expressible in terms of P2MR or whichever hidden-key output
+type the community ultimately adopts.
+
+Open comparison points:
+
+- whether claim destinations need a dedicated leaf type;
+- how algorithm identifiers are encoded;
+- whether hybrid policies belong in the output type or wallet policy; and
+- how descriptors represent recovery paths.
+
+## 3. BIP-361: migration and legacy-signature sunset
+
+BIP-361 addresses planned migration away from quantum-vulnerable signatures and
+a later sunset of legacy spending rules, with rescue concepts for coins that
+have not moved.
+
+BQRP differs in emphasis:
+
+- Shield focuses on recording recovery evidence before migration is complete.
+- Rescue focuses on a sudden proven break and emergency snapshot claims.
+- Continuity focuses on post-snapshot ledger reconstruction.
+
+If an orderly BIP-361-style migration succeeds, much of BQRP may be
+unnecessary. That would be a good outcome. BQRP is insurance for the case in
+which the break arrives before the schedule completes.
+
+Reviewers should check whether BQRP's claim tiers can be expressed as a rescue
+path compatible with BIP-361 rather than as a competing sunset regime.
+
+## 4. PACTs
+
+Dan Robinson's Provable Address-Control Timestamps (PACTs), published May 1,
+2026 (primary source: the author's Paradigm post; contemporaneous coverage:
+[The Block](https://www.theblock.co/news/ecosystems/2026-05-01-paradigm-researcher-timestamp-escape-hatch-satoshi-era-bitcoin-quantum-399738)),
+propose that holders
+privately timestamp proof of address control before a quantum break. The design
+uses a secret salt, a BIP-322 control proof, and OpenTimestamps anchoring. If a
+future sunset or freeze is adopted, the holder could later present a
+post-quantum-secure proof, such as a STARK, showing that the commitment existed
+before the cutoff without revealing the underlying proof.
+
+PACTs are direct prior art for the core Shield idea.
+
+BQRP's proposed differences are matters of scope and integration:
+
+- explicit binding to a post-quantum destination policy;
+- batch registration for custodians and wallet providers;
+- maturity and priority rules for competing commitments;
+- integration with T2 seed proofs, T3 commit-and-reveal, and T4 attestations;
+- emergency snapshot semantics; and
+- optional Continuity replay.
+
+These differences do not make Shield conceptually novel by themselves. If PACTs
+or a successor design provides a simpler and more private commitment format,
+BQRP should adopt or interoperate with it rather than fragment the ecosystem.
+
+## 5. Bitcoin Quantum Parachute (BQP)
+
+Bitcoin Quantum Parachute (Ali Mizani, Dec 22, 2026,
+[Delving Bitcoin](https://delvingbitcoin.org/t/bitcoin-quantum-parachute-bqp-a-dormant-emergency-plan-for-the-quantum-transition/3958))
+proposes advance registration of a second,
+post-quantum key—using SLH-DSA in the public draft—linked to existing
+addresses through a salted, timestamped commitment. A dormant emergency rule
+would require the second signature after a proven break. Trigger concepts
+include a canary bounty and bounded emergency signers acting on public
+evidence.
+
+BQP is direct prior art for pre-registration, canary triggers, and dormant
+emergency rules. Canary outputs themselves are earlier prior art (BitMEX
+Research, Apr 2026; see the
+[qdayindex summary](https://qdayindex.com/learn/would-we-know-quantum-attack/)
+until a primary citation is pinned).
+
+BQRP differs by:
+
+- separating Shield, Rescue, and Continuity into independent modules;
+- remaining algorithm-agile rather than selecting SLH-DSA in the framework;
+- defining multiple claim tiers, including seed-knowledge proofs;
+- specifying snapshot-claim semantics; and
+- adding selective theft excision and legitimate-transaction replay.
+
+Reviewers should compare BQRP and BQP on trigger governance, registration
+privacy, signature size, wallet readiness, and the treatment of unregistered
+exposed coins. Duplicative registration systems would burden users and split
+readiness.
+
+## 6. Commit-and-reveal and Fawkescoin lineage
+
+Commit-and-reveal protocols have a long history in cryptocurrency design,
+including Fawkescoin-style ideas in which a participant commits to data before
+revealing it, reducing front-running and substitution attacks.
+
+BQRP T3 applies that pattern to unexposed public keys: commit to the recovery
+destination first, wait for burial, then reveal the public key and legacy
+authorization. The destination cannot be changed after reveal.
+
+This is not a new cryptographic primitive. Its usefulness depends entirely on
+attacker derivation time, confirmation reliability, and mempool censorship.
+
+## 7. Ruffing, Dryja, and protocol-research discussions
+
+Bitcoin protocol researchers, including Tim Ruffing and Tadge Dryja, have
+contributed to long-running discussions about public-key exposure, commitment
+schemes, recovery paths, script design, and quantum-response trade-offs. BQRP
+builds on that research environment.
+
+This draft does not attribute every individual idea to a single originator
+where the lineage is diffuse. Reviewers who can identify a specific earlier
+formulation are invited to provide citations so this document can be corrected
+and expanded.
+
+## 8. Rate-limit proposals (Hourglass and related threads)
+
+Hourglass (Hunter Beast & Michael Casey,
+[draft BIP text](https://github.com/cryptoquick/bips/blob/hourglass/bip-hourglass.mediawiki))
+and the Delving Bitcoin thread
+[“Rate-limit exposed-key coins after the sunset instead of freezing them”](https://delvingbitcoin.org/t/rate-limit-exposed-key-coins-after-the-sunset-instead-of-freezing-them/4062)
+develop this family.
+
+Rate-limit designs seek to slow spending from quantum-vulnerable outputs,
+limit value movement per period, or otherwise reduce the speed at which an
+attacker can extract and sell stolen coins. They may preserve some
+spendability while giving owners and the community time to react.
+
+Compared with Rescue's freeze:
+
+- rate limits may be less disruptive and less confiscation-like;
+- they may also let a patient attacker steal over time;
+- they create complex rules for exchanges, custodians, and legitimate large
+  holders; and
+- they may interact unpredictably with fees, batching, and Lightning.
+
+Rate limits could complement Shield or provide a less drastic first emergency
+stage. BQRP should be compared against them on theft prevented, legitimate
+activity disrupted, and governance risk.
+
+## 9. ES8 evidence-graded settlement
+
+ES8 (Jonathan Bulkeley,
+[Delving Bitcoin](https://delvingbitcoin.org/t/evidence-graded-settlement-handling-quantum-vulnerable-coins-without-a-freeze-spec-prototype-second-implementation/3615))
+proposes evidence-graded settlement for quantum-vulnerable coins without a
+blanket freeze. Post-trigger spends are classified by the evidence they carry;
+strong pre-trigger evidence can settle promptly, while weaker spends enter an
+escrow or challenge process. Priority is based on evidence consensus can check.
+
+ES8 and BQRP share the principle that evidence quality should determine
+settlement rights. They differ in default outcome:
+
+- BQRP Rescue freezes exposed legacy spends and requires a qualifying claim;
+  unprovable coins remain frozen.
+- ES8 avoids a blanket freeze and uses escrow/challenge settlement, accepting
+  that an undefended coin may eventually settle to whoever can sign for it,
+  potentially an attacker.
+
+That is a fundamental policy difference, not merely an implementation choice.
+Reviewers should compare the designs on property rights, theft prevention,
+complexity, validation cost, and user experience.
+
+## 10. Waystone and SHRINCS
+
+Waystone ([Delving Bitcoin](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789))
+and related work explore a P2MR output type with Bitcoin-oriented
+signature options, including SHRINCS hash-based signatures and hybrid policies.
+SHRINCS is designed around Bitcoin constraints and may offer smaller signatures
+than generic hash-based schemes in some modes, with state-management and
+maturity trade-offs.
+
+BQRP does not select a signature scheme. Its destination policy should remain
+compatible with Waystone/SHRINCS if that direction gains community support, and
+with ML-DSA or SLH-DSA if reviewers prefer standardized algorithms despite size
+costs.
+
+Key comparison criteria include:
+
+- signature and public-key size;
+- verification time and worst-case block cost;
+- statefulness and backup/restore safety;
+- hardware-wallet feasibility;
+- hybrid downgrade behavior;
+- implementation maturity; and
+- independence of security assumptions.
+
+## 11. What BQRP claims as its contribution
+
+BQRP's claimed contribution is narrow: **integration only** — a common claim
+framework across pre-commitment, seed proof, commit-and-reveal, and bounded
+custodian attestation, with modules separable for independent review. That is
+all. In particular:
+
+- PACTs may provide a simpler, more private Shield; BQRP should adopt or
+  interoperate rather than compete.
+- BQP may provide a simpler dormant-emergency design than Shield+Rescue.
+- ES8 may provide a preferable settlement philosophy to freeze-plus-snapshot,
+  and its evidence-grading directly informs BQRP's revised Continuity rules.
+
+If reviewers judge any of those simpler or safer, BQRP should defer to them
+and shrink to whatever integration value remains — possibly none.
+
+BQRP does **not** claim invention of:
+
+- timestamped ownership commitments;
+- canary outputs;
+- emergency freezes;
+- post-quantum signatures;
+- zero-knowledge seed proofs;
+- commit-and-reveal; or
+- the idea that exposed-key coins present a recovery problem.
+
+## 12. Attribution and correction policy
+
+Prior-art attribution in a fast-moving research area will be incomplete.
+Corrections are welcome, especially where BQRP duplicates an earlier design or
+misstates its properties.
+
+When proposing a correction, please identify:
+
+- the earlier work and author;
+- the specific mechanism that overlaps;
+- whether BQRP should cite, adopt, interoperate with, or defer to that work;
+  and
+- any security or usability property that changes the comparison.
+
+The goal is not to defend novelty. The goal is to help Bitcoin adopt the
+simplest safe design, whether or not it carries the BQRP name.

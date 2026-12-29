@@ -1,0 +1,69 @@
+name: Bug report
+description: >-
+  Report a bug in the reference prototype, tests, or repository tooling.
+  For design flaws, use the Design review template instead.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The prototype is illustrative research software. **Never** include
+        real private keys, seed phrases, or mainnet wallet data in a bug
+        report — use throwaway test data only.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What went wrong, in one or two sentences?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands and minimal inputs.
+      placeholder: |
+        python -m unittest discover -s tests -v
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include full error output or traceback.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Repository version / commit
+      placeholder: "0.1.0-dev (unreleased)"
+  - type: input
+    id: python
+    attributes:
+      label: Python version and OS
+      placeholder: "Python 3.12.x, Ubuntu 24.04"
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: >-
+        If this is an exploitable implementation vulnerability, please
+        email yen@beyondgold21.com instead of filing publicly
+        (see SECURITY.md).
+      options:
+        - Cosmetic / documentation
+        - Incorrect behavior, no security impact
+        - Test or CI failure
+        - Possible security impact (consider private disclosure first)
+    validations:
+      required: true

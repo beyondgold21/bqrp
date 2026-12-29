@@ -1,0 +1,397 @@
+# BQRP Threat Model
+
+Status: research draft for public review. This document describes assumptions
+and residual risks; it is not a security proof.
+
+## 1. Purpose
+
+BQRP addresses a specific failure: a cryptographically relevant quantum
+computer, or an equivalent cryptanalytic breakthrough, lets an attacker derive
+secp256k1 private keys from exposed public keys before Bitcoin has completed a
+post-quantum consensus upgrade.
+
+The threat model is intended to help reviewers attack the proposal. Where a
+mitigation depends on social coordination, honest operators, or unproven
+cryptography, that dependency is stated explicitly.
+
+## 2. Assets to protect
+
+- balances of owners who can present qualifying recovery evidence;
+- Bitcoin's 21 million supply cap;
+- finality of legitimate transactions;
+- privacy of holders who register recovery commitments;
+- availability of block validation and claim processing;
+- neutrality of emergency powers; and
+- the ability of users to reject a chain or rule set they consider illegitimate.
+
+BQRP cannot protect every asset simultaneously in every scenario. In
+particular, protecting unprovable exposed coins from theft may require freezing
+them, which conflicts with unrestricted spendability.
+
+## 3. Adversaries
+
+### 3.1 Quantum thief
+
+Can derive private keys for exposed public keys and broadcast apparently valid
+legacy spends. May operate secretly for a period before public detection.
+
+### 3.2 Mempool front-runner
+
+Observes a legitimate spend or claim, derives the relevant key, and attempts to
+redirect funds before confirmation. This becomes critical if derivation takes
+minutes or less.
+
+### 3.3 False-trigger attacker
+
+Attempts to provoke a freeze, panic, chain split, or market crash by faking
+evidence of a break, compromising a canary ceremony, or spreading misleading
+claims.
+
+### 3.4 Malicious or negligent custodian
+
+Registers incorrect commitments, omits customers from a batch, claims customer
+funds, becomes insolvent, or uses emergency procedures to conceal losses.
+
+### 3.5 Malicious miner or relayer
+
+Censors claims, reorders transactions, copies claim proofs, sponsors fees in an
+attempt to redirect funds, or favors one chain during a split.
+
+### 3.6 Privacy attacker
+
+Correlates commitments, claims, addresses, exchange accounts, network traffic,
+and timing to identify holders or link wallets.
+
+### 3.7 Governance attacker
+
+Uses an emergency to obtain persistent freeze, confiscation, or assignment
+powers beyond the immediate cryptographic crisis.
+
+### 3.8 Ordinary key thief
+
+Steals seeds, recovery artifacts, devices, or backups through malware, coercion,
+insider access, or poor operational security. BQRP does not solve endpoint
+compromise.
+
+## 4. Capability levels
+
+These levels are analytical categories, not predictions.
+
+| Level | Illustrative derivation time | Main consequence |
+| --- | --- | --- |
+| **Q1** | Days to weeks per key | Dormant exposed coins can be stolen selectively |
+| **Q2** | Hours per key | Large-scale theft; broadcast spends may be front-run |
+| **Q3** | Minutes or less per key | Legacy broadcast authorization is unsafe; commit-and-reveal may fail |
+
+A real breakthrough may be uneven: expensive for some keys, cheap for others,
+available only to a state actor, or improved rapidly after first use. Emergency
+rules should not assume a clean transition from “safe” to “broken.”
+
+## 5. Core assumptions
+
+| Assumption | If false |
+| --- | --- |
+| Hash functions retain sufficient preimage resistance | Commitments, Merkle proofs, and hash-based signatures may fail |
+| At least one approved post-quantum signature family remains secure | Claim destinations may become spendable by attackers |
+| Shield commitments (with valid control proofs) were anchored before attacker capability or cutoff | Attacker may register stolen coins as their own |
+| Anchor enumeration and batch leaf data remain available | Earliest-valid priority cannot be verified; affected commitments are ineligible |
+| Seed knowledge remains secret | T2 proof may be produced by a thief |
+| Snapshot height precedes material theft | Stolen balances may be treated as legitimate |
+| Enough economic nodes adopt compatible emergency rules | Chain split, replay confusion, and market fragmentation |
+| Wallets preserve recovery artifacts correctly | Legitimate owners may be unable to claim |
+| Proof systems and circuits are sound | Forged claims may steal snapshot balances |
+
+No assumption should be hidden inside marketing language. Each needs a
+measurable readiness criterion before any activation discussion.
+
+## 6. Attack paths and mitigations
+
+### 6.1 Secret theft before public detection
+
+**Attack.** A capable attacker quietly derives keys for dormant exposed coins,
+moves them through plausible-looking transactions, and sells or mixes the
+proceeds before the community recognizes a break.
+
+**Mitigations.**
+
+- Shield maturity and earliest-valid control-bound priority with challenge window;
+- canaries and monitoring for anomalous dormant-coin movement;
+- snapshot safety margin before earliest decisively evidenced theft;
+- Continuity classification and replay; and
+- freezing unprovable exposed coins instead of accepting legacy signatures.
+
+**Residual risk.** The first theft may never be identified. A snapshot that is
+too late validates theft; a snapshot that is too early disrupts legitimate
+activity. Cryptography cannot determine when a secret capability first
+existed.
+
+### 6.2 Attacker registers Shield commitments
+
+**Attack.** After secretly obtaining key-derivation capability, the attacker
+creates Shield commitments for target coins before public cutoff.
+
+**Mitigations.**
+
+- commitments must be control-bound: the hash of a script-appropriate
+  pre-break proof of control is inside the commitment and revealed at claim;
+- commitments must mature before qualifying;
+- earliest **valid** control-bound commitment wins, enforced through a
+  provisional-claim challenge window (provisionally 2,016 blocks);
+- junk/griefing commitments without a valid control proof are ineligible and
+  cannot block or front-run a legitimate registration;
+- anchors must be publicly enumerable, and batch roots without published
+  leaf data are ineligible, so priority claims can be audited;
+- cutoff should precede public emergency activation; and
+- canaries may reveal capability earlier.
+
+**Residual risk.** If the attacker had capability long before detection, they
+could produce valid control proofs and satisfy maturity rules. Shield reduces
+the window; it does not prove that the registrant was the legitimate owner at
+registration time. Anchor enumeration and provisional-claim tracking also add
+indexing/state burden that attackers may try to inflate with enumerable junk
+anchors.
+
+### 6.3 Legacy-key claim forgery
+
+**Attack.** The attacker derives a private key and submits a rescue claim
+signed with that key.
+
+**Mitigation.** Legacy signatures alone are not qualifying evidence. Claims
+require T1, T2, T3, or bounded T4 evidence and are destination-bound.
+
+**Residual risk.** Any exception for convenience, customer support, or
+“obvious owners” reopens the attack.
+
+### 6.4 Claim redirection and front-running
+
+**Attack.** A miner, relayer, or observer copies a claim proof and changes the
+destination, or broadcasts a competing claim.
+
+**Mitigations.**
+
+- destination is inside the commitment or proof statement;
+- nullifier prevents duplicate claims;
+- snapshot root and activation/fork identifier binding prevents cross-fork
+  replay (genesis `chain_id` alone is insufficient);
+- fee sponsorship cannot alter destination; and
+- T3 commits to destination before revealing the public key.
+
+**Residual risk.** Implementation errors in sighash, proof binding, or wallet
+display could still redirect funds.
+
+### 6.5 Seed-proof forgery or leakage
+
+**Attack.** A flawed zero-knowledge circuit accepts a proof without seed
+knowledge, or the proving process leaks seed material through side channels,
+logs, backups, or malicious software.
+
+**Mitigations.**
+
+- transparent, post-quantum-secure proof system;
+- public statement and circuit review;
+- independent implementations and test vectors;
+- local proving where feasible;
+- batching to reduce repeated seed exposure; and
+- strict separation between seed handling and network submission.
+
+**Residual risk.** Complex proof systems have a large implementation attack
+surface. T2 should not activate on the basis of a prototype alone.
+
+### 6.6 False emergency trigger
+
+**Attack.** A canary insider, compromised ceremony, forged evidence, or social
+panic triggers a freeze even though secp256k1 remains secure.
+
+**Mitigations.**
+
+- multiple independent canaries;
+- publicly verifiable evidence standards;
+- staged alert levels;
+- automatic expiry or confirmation requirements for emergency rules; and
+- narrow freeze scope.
+
+**Residual risk.** Any trigger mechanism creates a target. A purely social
+trigger may be slow; a mechanical trigger may be gamed.
+
+### 6.7 Freeze abuse and governance capture
+
+**Attack.** Emergency freeze powers are extended, made selective, or used to
+punish disfavored holders.
+
+**Mitigations.**
+
+- rules apply by output class and evidence, not identity;
+- no reallocation of frozen coins;
+- emergency powers expire or require renewed public justification;
+- T4 is limited to identifiable custodial coins; and
+- users can reject the adopting chain.
+
+**Residual risk.** Consensus rules cannot prevent social or political pressure.
+The precedent of freezing may matter even if the first use is justified.
+
+### 6.8 Custodian batch fraud
+
+**Attack.** A custodian anchors a Merkle root that omits customers, substitutes
+destinations, or later claims pooled funds for itself.
+
+**Mitigations.**
+
+- batch leaf data must be published or the root is ineligible;
+- customers receive inclusion proofs at registration time;
+- batch roots and liability commitments are public;
+- claim destinations are bound in customer commitments;
+- independent auditors can reconcile liabilities; and
+- customers can withdraw or self-register if inclusion is not proven.
+
+**Residual risk.** Customers who never verify inclusion remain dependent on the
+custodian. Insolvency and legal process are outside consensus.
+
+### 6.9 Privacy correlation
+
+**Attack.** Registration timing, batch membership, claim openings, fee sources,
+or network metadata link a holder to specific UTXOs.
+
+**Mitigations.**
+
+- salted commitments;
+- batched anchors;
+- zero-knowledge openings where feasible;
+- fee sponsorship separation;
+- wallet warnings about linked batch claims; and
+- no public registry of addresses.
+
+**Residual risk.** Claim payment itself creates a public link between snapshot
+value and destination unless additional privacy mechanisms are adopted.
+
+### 6.10 Validation denial of service
+
+**Attack.** Attackers flood nodes with large signatures, invalid proofs, or
+expensive claim transactions.
+
+**Mitigations.**
+
+- validation-cost accounting;
+- proof and witness size limits;
+- per-block verification budgets;
+- batch verification;
+- mempool admission policies; and
+- worst-case block testing.
+
+**Residual risk.** Conservative limits may delay legitimate claims and make
+small balances uneconomical.
+
+### 6.11 Chain split and replay
+
+**Attack.** Different communities adopt different snapshot heights, claim rules,
+or freeze scopes. Transactions and claims are replayed across chains, and
+exchanges credit incompatible balances.
+
+**Mitigations.**
+
+- claims/nullifiers bound to snapshot root and activation/fork identifier;
+  commitments bind network/genesis and are re-bound at claim time;
+- domain-separated claim sighashes;
+- explicit activation criteria;
+- replay protection for Continuity; and
+- public test networks and activation rehearsals.
+
+**Residual risk.** BQRP cannot force social consensus. A split may be the
+legitimate outcome if users disagree about freezing or replay.
+
+### 6.12 Lightning and timelock disruption
+
+**Attack or accident.** A freeze prevents channel closes, HTLC resolution, or
+timelocked recovery, allowing counterparties to claim funds by timeout.
+
+**Mitigations.**
+
+- inventory Lightning and script-policy exposure before activation;
+- cooperative close paths to post-quantum destinations;
+- carefully reviewed timelock extension rules; and
+- exclusion or special handling for in-flight contracts.
+
+**Residual risk.** Extending timelocks changes contract semantics and may create
+new theft paths. This area needs dedicated protocol review.
+
+## 7. Scenario analysis
+
+### 7.1 Orderly migration succeeds
+
+Bitcoin adopts post-quantum outputs early, wallets migrate most active coins,
+and Rescue is never needed. Shield commitments become unused insurance. This is
+the preferred outcome.
+
+### 7.2 Public breakthrough before migration
+
+A canary or public demonstration proves key derivation. Rescue — likely a
+hard fork or new-chain coordination event, not a claimed soft fork — freezes
+exposed legacy spends, snapshot claims proceed by tier, and Continuity
+excises only decisively evidenced theft while replaying unknown transactions
+as legitimate. Losses concentrate in unprovable exposed coins and in theft
+that cannot be decisively evidenced.
+
+### 7.3 Secret breakthrough and delayed detection
+
+The attacker steals dormant coins before the community reacts. Snapshot choice
+and Continuity classification become contentious. Shield commitments created
+before the secret capability are valuable; later commitments may be attacker
+controlled.
+
+### 7.4 False alarm
+
+A freeze is activated without a real break. Legitimate users are trapped,
+markets panic, and confidence in emergency governance falls. Automatic expiry,
+narrow scope, and strong evidence standards are essential.
+
+### 7.5 Community rejects freezing
+
+Nodes refuse Rescue because they consider any freeze a violation of Bitcoin's
+property rules. Exposed coins remain spendable by whoever can derive keys.
+BQRP cannot override that social choice.
+
+## 8. Security properties sought
+
+Under the stated assumptions, BQRP seeks:
+
+- **Claim soundness:** an attacker without qualifying evidence cannot claim a
+  snapshot coin.
+- **Destination integrity:** a valid claim cannot be redirected.
+- **No double claim:** each snapshot outpoint can be claimed at most once.
+- **Supply preservation:** claims and replay do not create new bitcoin.
+- **Finality preservation:** legitimate post-snapshot activity is disrupted as
+  little as possible.
+- **Privacy:** registration does not publish a list of protected addresses.
+- **Bounded trust:** custodians and emergency actors cannot assign arbitrary
+  personal coins.
+
+These are goals for review, not proven properties of the current draft.
+
+## 9. Out of scope
+
+This threat model does not fully cover:
+
+- quantum attacks on mining or hash functions;
+- post-quantum migration for Lightning, DLCs, silent payments, or sidechains;
+- legal ownership disputes;
+- tax, sanctions, or regulatory compliance;
+- exchange insolvency;
+- endpoint malware and coercion;
+- market manipulation unrelated to protocol rules; or
+- recovery after seed disclosure.
+
+Each may interact with BQRP and should be modeled before deployment.
+
+## 10. Review questions
+
+Reviewers are asked to identify:
+
+1. the cheapest attack against each claim tier;
+2. any path by which a legacy private key alone becomes sufficient;
+3. privacy leaks in registration, batching, or claiming;
+4. validation-cost attacks and worst-case block construction;
+5. false-trigger and governance-capture paths;
+6. snapshot and replay rules that create duplicate value;
+7. script types that cannot register or claim safely; and
+8. assumptions that should be removed, weakened, or made explicit.
+
+See the [review guide](review-guide.md) for suggested reporting format.

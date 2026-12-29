@@ -1,0 +1,38 @@
+name: General question
+description: >-
+  Ask a question about the BQRP research drafts that is not a design
+  critique, bug report, or prior-art submission.
+title: "[question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for your interest in BQRP. These are **unnumbered research
+        drafts**, not assigned BIPs, and nothing here is deployed or usable
+        to recover real bitcoin. Please check the drafts in `bips/` and
+        existing issues first. For design criticism use the *Design review*
+        template; for implementation vulnerabilities, email
+        yen@beyondgold21.com privately (see SECURITY.md).
+  - type: dropdown
+    id: topic
+    attributes:
+      label: What is your question about?
+      options:
+        - BQRP-1 Shield (pre-commitment registry)
+        - BQRP-2 Rescue (freeze and snapshot claims)
+        - BQRP-3 Continuity (theft excision and replay)
+        - Relationship to BIP-360 / BIP-361 or other prior art
+        - Repository process or documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: >-
+        Be specific, and cite the draft and section if applicable. Never
+        include private keys, seed phrases, or personal data.
+    validations:
+      required: true

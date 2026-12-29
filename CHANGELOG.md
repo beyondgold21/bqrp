@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to the BQRP research drafts and reference prototype are
+documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+for its document and prototype releases. Version numbers here describe this
+repository only; they do not imply BIP assignment, network activation, or
+community consensus.
+
+## [Unreleased]
+
+Everything below is part of the **unreleased 0.1.0 research draft** now in
+preparation. No version has been released yet, so there is no release date
+and no release link; the 0.1.0 heading will be added here only when that
+snapshot is actually published. The drafts are **not** submitted or
+assigned BIPs, **not** activated on any Bitcoin network, and **not**
+suitable for mainnet funds.
+
+### Added
+
+- BQRP-1 "Shield": pre-commitment recovery registry draft
+  (`bips/bqrp-1-shield.md`), with mandatory control-bound commitments so
+  third-party griefing registrations are ineligible.
+- BQRP-2 "Rescue": emergency freeze and snapshot-claim draft with tiered
+  claim proofs (`bips/bqrp-2-rescue.md`).
+- BQRP-3 "Continuity": evidence-graded theft excision and
+  legitimate-transaction replay draft (`bips/bqrp-3-continuity.md`).
+- Algorithm-agile post-quantum output sketch (hybrid classical + PQ
+  signatures during transition; ML-DSA and SLH-DSA as provisional
+  candidates, with SHRINCS/Waystone-class hash-based schemes noted as
+  alternatives under active community discussion).
+- Explicit scope statement: "lossless" means balance-preserving before
+  fees and costs, and only for qualifying owners who can present proof a
+  quantum attacker cannot forge. Exposed-key coins with no pre-commitment
+  and no usable seed proof cannot be distinguished from
+  attacker-controlled coins and are proposed to remain frozen, never
+  reallocated and never replaced by new issuance.
+- Community process documents: contribution, governance, security, and
+  support policies.
+- GitHub issue templates for design review, bug reports, prior-art
+  submissions, and general questions.
+- Continuous integration for the Python reference prototype (tests across
+  Python 3.11–3.13, plus ruff and mypy) and Markdown linting / link
+  checking.

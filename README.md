@@ -1,0 +1,322 @@
+# BQRP — Bitcoin Quantum Recovery Protocol
+
+BQRP is an open research proposal for preserving provable Bitcoin ownership if
+secp256k1 private keys become derivable from exposed public keys before Bitcoin
+has completed a post-quantum consensus upgrade.
+
+It is organized as three independently reviewable modules:
+
+1. **Shield** — a pre-commitment recovery registry that lets holders record,
+   before an emergency, evidence binding legacy coins to a future
+   post-quantum destination.
+2. **Rescue** — an emergency freeze and snapshot-claim framework with tiered
+   proofs of ownership.
+3. **Continuity** — evidence-graded handling of suspected quantum theft:
+   decisive excision only where cryptographic or canary-grade evidence exists,
+   and replay of other transactions, without rolling back the entire chain.
+
+![Diagram of the three BQRP modules: Shield pre-commitments before an emergency, Rescue snapshot claims after a proven break, and Continuity evidence-graded replay](assets/bqrp-overview.svg)
+
+> **Status:** research draft. BQRP is not an activated BIP, has no Bitcoin
+> network consensus, is not production software, and must not be relied on to
+> protect real funds. Nothing in this repository changes Bitcoin's current
+> rules.
+
+## The core principle
+
+After a practical key-derivation break, a legacy private key no longer proves
+ownership: the legitimate owner and the attacker may both possess it.
+
+BQRP therefore bases recovery eligibility on evidence that a quantum attacker
+cannot forge after the fact, such as:
+
+- a control-bound commitment anchored before the relevant cutoff (see Shield
+  below);
+- knowledge of the wallet seed from which a key was derived;
+- control of a public key that had not been exposed before the emergency; or
+- a tightly bounded, publicly accountable custodian attestation.
+
+A legacy private-key signature alone is **never** sufficient for a BQRP rescue
+claim.
+
+## What “lossless” means here
+
+“Lossless” here means only **balance-preserving before fees and recovery
+costs, for owners who can present qualifying proof**. Claim fees, proof
+generation, batching, and operational recovery costs can still reduce what an
+owner ultimately receives. BQRP is designed to preserve qualifying balances
+before those costs, Bitcoin's 21 million supply cap, and as much transaction
+finality as possible.
+
+It cannot honestly promise recovery of every coin. An exposed-key coin whose
+owner has neither a prior commitment nor a usable seed proof is
+cryptographically indistinguishable from a coin controlled by an attacker. Under
+this proposal, such a coin would remain frozen or unspendable rather than be
+reallocated, auctioned, burned for redistribution, or replaced with new supply.
+
+That limitation is not an implementation detail. It is the central reason to
+design and review recovery evidence **before** an emergency.
+
+## Status
+
+| Area | Current state |
+| --- | --- |
+| Proposal | Research draft for public review |
+| BIP status | No assigned BIP number; not submitted as an activated proposal |
+| Consensus | No Bitcoin network consensus or activation schedule |
+| Reference code | Non-normative state-machine toy only; not consensus code |
+| Release gate | **Not releasable for real funds.** Public review, byte-level specification, independent implementations, and adversarial test vectors are required first |
+| Known blockers | Control-proof profiles per script class; anchor enumeration and batch data availability; Rescue/Continuity state-transition rules (likely hard fork / new-chain coordination); theft-evidence grading and appeal process; post-quantum output and signature selection |
+| Cryptography | Algorithm-agile design; no post-quantum signature choice is settled |
+| Security review | Independent review requested; no audit claimed |
+| Production use | **Do not use with real funds** |
+
+## Architecture at a glance
+
+```mermaid
+flowchart TD
+    A[Before an emergency] --> B[Shield: anchor recovery commitments]
+    A --> C[Migrate to post-quantum outputs when available]
+    B --> D{Quantum break proven?}
+    C --> D
+    D -->|No| E[Continue normal migration and review]
+    D -->|Yes| F[Rescue: freeze exposed legacy spends]
+    F --> G[Snapshot UTXO set before proven theft]
+    G --> H[Tiered claims into post-quantum outputs]
+    H --> I[Continuity: excise only decisively evidenced theft]
+    I --> J[Replay unaffected legitimate transactions]
+    J --> K[Preserve provable balances and 21M cap]
+    H --> L[Unprovable exposed coins remain frozen]
+```
+
+The modules are deliberately separable. The community could adopt a commitment
+format without adopting an emergency freeze, or adopt snapshot claims without
+adopting Continuity's transaction-replay rules. BQRP should be judged module by
+module, not as an all-or-nothing package.
+
+## The three modules
+
+### 1. Shield — pre-commitment recovery registry
+
+Shield commitments **MUST be control-bound**. A commitment binds:
+
+- `chain_id` (network/genesis identity);
+- the legacy `outpoint` and amount;
+- `pq_destination_descriptor_hash`, committing to the future post-quantum
+  destination descriptor;
+- `control_proof_hash`: the hash of a script-appropriate, pre-break proof of
+  control (for example a BIP-322 full proof, or a script-specific equivalent)
+  over a message binding the network/genesis, the outpoint and scriptPubKey
+  hash, the amount, the PQ destination descriptor hash, the expiry, and the
+  salt;
+- `expiry_height`; and
+- a secret `salt` retained by the holder.
+
+At claim time the holder reveals the control proof; the anchored commitment
+proves that this proof existed before the cutoff. The **earliest valid
+control-bound commitment wins**. Commitments without a valid control proof —
+including junk or griefing commitments naming someone else's coin — are
+ineligible and confer no priority.
+
+Anchors must be **publicly enumerable** (a standard OP_RETURN magic, or a
+batch root whose leaf data is published under a data-availability
+requirement), and a claim must reference its anchor. T1 claims are provisional
+during a challenge window (provisionally 2,016 blocks) in which an earlier
+valid control-bound commitment supersedes; they finalize only after the
+window. Batch roots without available leaf data are ineligible. Enumerating
+anchors and tracking provisional claims imposes indexing and state burden on
+nodes and auditors; that cost is part of the design, not an afterthought.
+
+Script classes are not uniform: P2PK, single-signature, multisig-threshold,
+timelocked, and complex or custodial scripts may each need a separate
+control-proof profile, and some may be excluded until such a profile exists.
+Message-signing authority is not automatically spending authority.
+
+Shield is related to earlier commitment and timestamping proposals. BQRP does
+not claim to have invented pre-commitments. Its only claimed contribution is
+integration into a common claim framework; PACTs, BQP, or ES8 may be simpler
+and preferable, and BQRP should defer to them if so. See
+[Prior art](docs/prior-art.md).
+
+Draft module document: [BQRP-1: Shield](bips/bqrp-1-shield.md)
+
+### 2. Rescue — emergency freeze and snapshot claims
+
+Rescue addresses a sudden, proven break. Its sequence is:
+
+1. freeze the legacy spends that would let an attacker move exposed coins;
+2. select a snapshot height before the earliest decisively evidenced theft,
+   with a safety margin for delayed detection;
+3. convert snapshot UTXOs into claimable rights rather than spendable legacy
+   outputs;
+4. accept tiered ownership proofs; and
+5. pay claims only to destination-bound post-quantum outputs.
+
+#### Claim tiers
+
+| Tier | Evidence | Intended use |
+| --- | --- | --- |
+| **T1** | Mature, valid control-bound Shield commitment anchored before cutoff, surviving the challenge window | Strongest general recovery path, including exposed-key coins |
+| **T2** | Zero-knowledge proof of wallet-seed knowledge | HD-wallet owners who did not pre-commit |
+| **T3** | Commit-and-reveal using a previously unexposed public key | Unexposed-key coins while derivation is slower than confirmation |
+| **T4** | Bounded custodian or multisig attestation | Publicly identifiable custodial and threshold-script coins only |
+| **T5** | No qualifying evidence | No claim; coin remains frozen/unspendable and is not reallocated |
+
+Rescue's freeze, snapshot-claim state, and nullifier set are **likely a hard
+fork or new-chain social-coordination event**, not a soft fork. BQRP does not
+claim soft-fork compatibility unless and until a precise soft-fork formulation
+is proven. The state-transition rules remain underspecified; see the blockers
+in the [specification](docs/specification.md).
+
+Draft module document: [BQRP-2: Rescue](bips/bqrp-2-rescue.md)
+
+### 3. Continuity — selective theft excision and replay
+
+Continuity rejects a full-chain rollback, but it also rejects the idea that
+theft can usually be “proven” from chain heuristics. Suspected theft is
+**evidence-graded**:
+
+- decisive excision is permitted only for cryptographic or canary-grade
+  evidence (for example, a spend of a properly constructed canary output, or a
+  publicly verifiable key-derivation demonstration tied to the transaction);
+- dormancy, address clustering, timing, and market behavior are **signals, not
+  proof**, and never suffice for excision on their own;
+- unknown or unclassifiable transactions are treated as legitimate for replay:
+  the burden of proof rests on excision, not on the spender;
+- outputs of decisively excised theft cannot be claimed by the attacker; and
+- transactions dependent on excised inputs fall back to snapshot claims rather
+  than creating duplicate value.
+
+False positives, appeals, and who bears the loss when classification is wrong
+are open questions. Like Rescue, Continuity is likely a hard fork or
+new-chain coordination event, and its state-transition rules are not yet
+specified tightly enough for consensus.
+
+Draft module document: [BQRP-3: Continuity](bips/bqrp-3-continuity.md)
+
+## Design goals
+
+- Preserve, before fees and recovery costs, every balance whose owner can
+  present attacker-unforgeable evidence.
+- Avoid a full-chain rollback and minimize damage to legitimate finality.
+- Preserve the 21 million cap; do not mint compensation or reallocate frozen
+  coins.
+- Keep recovery destination-bound so claims cannot be redirected by miners,
+  relayers, fee sponsors, or front-runners.
+- Support batching so exchanges, custodians, and wallet users are not forced
+  into one expensive on-chain registration per coin.
+- Remain algorithm-agile while Bitcoin's post-quantum signature and output-type
+  work is unsettled.
+- Make emergency triggers evidence-based and publicly verifiable.
+- Separate consensus rules, wallet policy, custodian operations, and social
+  decisions instead of hiding them inside one mechanism.
+
+## Non-goals
+
+BQRP does not attempt to:
+
+- guarantee recovery of exposed-key coins with no qualifying evidence;
+- decide which chain, ticker, or software release the market should recognize;
+- compensate owners from new issuance, a treasury, or other users' coins;
+- identify the legal owner of a coin or replace courts and custody contracts;
+- protect coins after a holder has disclosed a seed or recovery artifact;
+- solve quantum risks to mining, Lightning, DLCs, silent payments, or other
+  protocols in this draft; or
+- present a finished consensus implementation.
+
+## Post-quantum signature agility
+
+BQRP does not mandate ML-DSA-65 or any other single signature scheme as the
+settled answer. Candidate families for evaluation include:
+
+- **ML-DSA** — standardized lattice-based signatures with comparatively large
+  keys and signatures;
+- **SLH-DSA** — standardized hash-based signatures with small keys, large
+  signatures, and conservative hash-function assumptions;
+- **SHRINCS / Waystone-direction designs** — Bitcoin-specific hash-based and
+  hybrid constructions currently under community discussion; and
+- hybrid policies combining a post-quantum signature with a legacy or larger
+  elliptic-curve signature during transition, where the security and size
+  trade-offs justify it.
+
+The final choice affects witness size, validation cost, hardware-wallet support,
+state management, backup behavior, and denial-of-service limits. It should
+follow Bitcoin's broader post-quantum output and Script work rather than be
+frozen prematurely by this proposal.
+
+## Quickstart
+
+The Python package in this repository is a **non-normative state-machine
+toy** illustrating claim logic. It is not a wallet, not consensus code, and
+does not handle real keys or funds. Where documents and code disagree, neither
+is authoritative until the byte-level specification and test vectors are
+frozen.
+
+```bash
+python -m pip install -e .
+python -m bqrp demo
+python -m unittest discover -s tests
+```
+
+The demo is intended to show the difference between qualifying and
+non-qualifying claims, including why a legacy private key alone is rejected
+after a break.
+
+## Documentation
+
+- [Specification](docs/specification.md) — modular protocol design, claim
+  rules, provisional parameters, and open questions.
+- [Threat model](docs/threat-model.md) — attacker capabilities, assumptions,
+  attack paths, mitigations, and residual risks.
+- [Prior art](docs/prior-art.md) — relationship to BIP-360, BIP-361, PACTs,
+  Bitcoin Quantum Parachute, commit-and-reveal designs, rate limits, ES8, and
+  Waystone/SHRINCS.
+- [FAQ](docs/faq.md) — plain-language answers and limitations.
+- [Roadmap](docs/roadmap.md) — review, prototyping, and standardization gates.
+- [Review guide](docs/review-guide.md) — how reviewers can challenge the design
+  efficiently and what feedback is most useful.
+
+Module drafts:
+
+- [BQRP-1: Shield](bips/bqrp-1-shield.md)
+- [BQRP-2: Rescue](bips/bqrp-2-rescue.md)
+- [BQRP-3: Continuity](bips/bqrp-3-continuity.md)
+
+## Review requested
+
+Review is especially requested from Bitcoin protocol developers,
+cryptographers, wallet and hardware-wallet implementers, custodians, exchanges,
+miners, Lightning developers, and researchers working on post-quantum
+migration.
+
+The most valuable criticism will identify:
+
+- a concrete attack against a claim tier;
+- a privacy leak in commitment registration or claiming;
+- a denial-of-service or validation-cost problem;
+- an unfair or unworkable snapshot/classification rule;
+- a simpler design that achieves the same property;
+- an incompatibility with existing post-quantum proposals; or
+- a governance assumption that should not be embedded in consensus.
+
+Please read the [review guide](docs/review-guide.md) before opening a detailed
+technical issue.
+
+## Authorship and disclosure
+
+BQRP is published by **Beyondgold21 Co., Ltd.**, Taiwan.
+
+Author: **Sheng Yen Chen** &lt;<yen@beyondgold21.com>&gt;
+
+AI-assisted research and drafting were used in preparing this proposal. That
+disclosure is not a claim of correctness. Every cryptographic, consensus, and
+economic claim in this repository should be treated as unproven until it has
+survived independent expert review and reproducible testing.
+
+## Safety warning
+
+Do not send bitcoin to an address, register a commitment, disclose a seed, or
+install wallet software solely because of this repository. BQRP has no
+activated network rules and no production implementation. Any future real-world
+registration system would need public specifications, interoperable test
+vectors, reviewed wallet support, and a clearly identified activation process.
