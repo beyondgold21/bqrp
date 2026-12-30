@@ -21,7 +21,7 @@ Please read this document before opening an issue or pull request.
 - Discussion here is a pre-BIP design review. If a draft matures, the
   intended path is public discussion on the bitcoin-dev mailing list and/or
   Delving Bitcoin first, and only then a BIP submission following
-  [BIP-3](https://github.com/bitcoin/bips/blob/master/bip-0003.mediawiki).
+  [BIP-2](https://github.com/bitcoin/bips/blob/master/bip-0002.mediawiki).
   See [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Design-review process
@@ -31,7 +31,7 @@ Please read this document before opening an issue or pull request.
    section are affected, and what evidence would change your mind.
 2. **Cite prior art.** Any proposal that overlaps existing work must cite it
    and explain the delta, with primary links, authors, and dates. At
-   minimum, check BIP-360 (P2MR), BIP-361 (legacy signature sunset),
+   minimum, check BIP-260 (P2MR), BIP-261 (legacy signature sunset),
    PACTs (Dan Robinson, 2026-05-01), Bitcoin Quantum Parachute (Delving
    Bitcoin 3958), ES8 (Delving Bitcoin 3615), Waystone (Delving Bitcoin
    3789), Hourglass and the Delving Bitcoin 4062 rate-limit discussion,

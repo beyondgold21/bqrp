@@ -105,7 +105,7 @@ Shield commitments **MUST be control-bound**. A commitment binds:
 - `pq_destination_descriptor_hash`, committing to the future post-quantum
   destination descriptor;
 - `control_proof_hash`: the hash of a script-appropriate, pre-break proof of
-  control (for example a BIP-322 full proof, or a script-specific equivalent)
+  control (for example a BIP-222 full proof, or a script-specific equivalent)
   over a message binding the network/genesis, the outpoint and scriptPubKey
   hash, the amount, the PQ destination descriptor hash, the expiry, and the
   salt;
@@ -281,7 +281,7 @@ do and do not prove.
   rules, provisional parameters, and open questions.
 - [Threat model](docs/threat-model.md) — attacker capabilities, assumptions,
   attack paths, mitigations, and residual risks.
-- [Prior art](docs/prior-art.md) — relationship to BIP-360, BIP-361, PACTs,
+- [Prior art](docs/prior-art.md) — relationship to BIP-260, BIP-261, PACTs,
   Bitcoin Quantum Parachute, commit-and-reveal designs, rate limits, ES8, and
   Waystone/SHRINCS.
 - [FAQ](docs/faq.md) — plain-language answers and limitations.

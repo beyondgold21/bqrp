@@ -1,6 +1,6 @@
 # BQRP Specification
 
-**Bitcoin Quantum Recovery Protocol — research draft**
+Bitcoin Quantum Recovery Protocol — research draft
 
 Author: Sheng Yen Chen &lt;<yen@beyondgold21.com>&gt;  
 Publisher: Beyondgold21 Co., Ltd., Taiwan  
@@ -61,7 +61,7 @@ exact output type and signature algorithm are not selected by this draft.
 cutoff (see §8.2–8.3), later opened to establish recovery eligibility.
 
 **Control proof** — a script-appropriate, pre-break proof of control over the
-committed output (for example a BIP-322 full proof or a script-specific
+committed output (for example a BIP-222 full proof or a script-specific
 equivalent), whose hash is inside the commitment and which is revealed at
 claim time.
 
@@ -302,7 +302,7 @@ is amortized; multi-outpoint commitments are not part of this draft.
 ### 8.3 Proof of control (required)
 
 Before anchoring, the holder creates a script-appropriate proof of control —
-for example a BIP-322 full proof, or a script-specific equivalent — over a
+for example a BIP-222 full proof, or a script-specific equivalent — over a
 message binding:
 
 - the network/genesis identity;
@@ -332,7 +332,7 @@ always spending authority:
 
 | Script class | Control-proof status in this draft |
 | --- | --- |
-| Single-signature (P2PKH/P2WPKH/P2SH-P2WPKH, Taproot key-path) | BIP-322 full proof or equivalent; profile to be specified |
+| Single-signature (P2PKH/P2WPKH/P2SH-P2WPKH, Taproot key-path) | BIP-222 full proof or equivalent; profile to be specified |
 | P2PK (early outputs) | No standard address/message format; needs a dedicated profile or exclusion |
 | Multisig threshold | Proof must demonstrate threshold control, not one cosigner; separate profile |
 | Timelocked / HTLC / Lightning | Control is time- and state-dependent; separate profile or exclusion |
@@ -747,7 +747,7 @@ Open questions:
 13. What happens to Lightning channels and HTLCs during a freeze?
 14. Should unprovable coins remain frozen forever, and is there any legitimate
     process for revisiting that decision?
-15. How should the proposal interact with BIP-360, BIP-361, PACTs, BQP, ES8,
+15. How should the proposal interact with BIP-260, BIP-261, PACTs, BQP, ES8,
     rate-limit designs, and Waystone/SHRINCS rather than duplicate them?
 
 ## 16. Prototype status

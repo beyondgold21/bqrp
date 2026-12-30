@@ -25,7 +25,7 @@ reproduction using throwaway test data only — never real keys or seeds.
 ## Security issues
 
 See [SECURITY.md](SECURITY.md). Design flaws belong in public issues;
-implementation vulnerabilities go to yen@beyondgold21.com.
+implementation vulnerabilities go to <yen@beyondgold21.com>.
 
 ## "Can BQRP recover my bitcoin?"
 
@@ -36,6 +36,6 @@ bitcoin, private keys, or seed phrases to anyone for quantum protection.
 
 ## Media and partnership inquiries
 
-Contact Sheng Yen Chen at yen@beyondgold21.com. Please note that BQRP
+Contact Sheng Yen Chen at <yen@beyondgold21.com>. Please note that BQRP
 drafts are unnumbered research proposals, not assigned BIPs, and should be
 described that way in coverage.

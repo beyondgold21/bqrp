@@ -4,8 +4,8 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from bqrp.cli import main, run_demo
 from bqrp.claims import claim_nullifier
+from bqrp.cli import main, run_demo
 from bqrp.commitment import control_proof_hash, create_commitment
 from bqrp.hashing import tagged_hash
 from bqrp.merkle import MerkleProof, MerkleProofStep, MerkleTree, verify_merkle_proof

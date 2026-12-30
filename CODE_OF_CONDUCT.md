@@ -66,7 +66,7 @@ appointed representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community maintainers responsible for enforcement at
-**yen@beyondgold21.com**. All complaints will be reviewed and investigated
+**<yen@beyondgold21.com>**. All complaints will be reviewed and investigated
 promptly and fairly.
 
 All community maintainers are obligated to respect the privacy and security

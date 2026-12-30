@@ -7,7 +7,7 @@ have the governance of a mature protocol project would be misleading.
 ## Maintainer
 
 - **Maintainer and author:** Sheng Yen Chen (Beyondgold21 Co., Ltd.),
-  yen@beyondgold21.com.
+  <yen@beyondgold21.com>.
 - The maintainer merges pull requests, triages issues, cuts document
   releases, and is responsible for Code of Conduct enforcement
   (see [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)).
@@ -41,7 +41,7 @@ have the governance of a mature protocol project would be misleading.
   [bitcoin/bips](https://github.com/bitcoin/bips), have no BIP numbers, and
   their `Assigned:` field is intentionally `?`.
 - The intended path, if review supports it, follows
-  [BIP-3](https://github.com/bitcoin/bips/blob/master/bip-0003.mediawiki):
+  [BIP-2](https://github.com/bitcoin/bips/blob/master/bip-0002.mediawiki):
   first public discussion on the bitcoin-dev mailing list and/or
   Delving Bitcoin, incorporation of feedback, and only then a pull request
   to bitcoin/bips requesting number assignment from the BIP editors. The

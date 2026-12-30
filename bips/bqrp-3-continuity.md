@@ -66,8 +66,8 @@ is the stated price of not building a general history-editing power.
 
 Continuity's mechanisms are **not novel** individually, and this draft
 does not claim otherwise. It builds on the same prior art as its
-companion drafts: BIP-360 (P2MR; Hunter Beast, Ethan Heilman, Isabel
-Foxen Duke, draft merged February 2026), BIP-361 (sunset/rescue framing;
+companion drafts: BIP-260 (P2MR; Hunter Beast, Ethan Heilman, Isabel
+Foxen Duke, draft merged February 2026), BIP-261 (sunset/rescue framing;
 Jameson Lopp et al., draft 2026), PACTs (Dan Robinson, 2026-05-01),
 Bitcoin Quantum Parachute (Ali Mizani, Delving Bitcoin 3958, 2026-12-22),
 ES8 evidence-graded settlement (Jonathan Bulkeley, Delving Bitcoin 3615,
@@ -271,7 +271,7 @@ cap and the issued-supply accounting are preserved exactly.
   post-snapshot transactions during the transition; the classification
   record is public data designed for that purpose.
 - Continuity is unnecessary if migration completes before any break
-  (the BIP-361 path) or if a break is detected before any theft occurs.
+  (the BIP-261 path) or if a break is detected before any theft occurs.
   It is insurance for the messy middle case, and should be reviewed as
   such.
 
@@ -301,7 +301,7 @@ real chain data to label real transactions.
   legitimate. Continuity therefore captures only proven theft and its
   descendants; it does not guarantee capture of theft in general, and
   must not be sold as doing so. Claims under BQRP-2 are the backstop for
-  snapshot owners, and freeze/rate-limit proposals (BIP-361, Hourglass,
+  snapshot owners, and freeze/rate-limit proposals (BIP-261, Hourglass,
   ES8) address the unproven-theft problem differently.
 - **Governance capture.** Whoever writes classification criteria wields
   history-editing power. Mitigations: criteria fixed in activating
@@ -347,16 +347,16 @@ real chain data to label real transactions.
 Primary prior art and dependencies. BQRP's individual mechanisms build on
 this work; listing a proposal here does not imply its authors endorse BQRP.
 
-- BIP-3, "Updated BIP Process":
-  <https://github.com/bitcoin/bips/blob/master/bip-0003.mediawiki>
-- BIP-322, "Generic Signed Message Format":
+- BIP-2, "Updated BIP Process":
+  <https://github.com/bitcoin/bips/blob/master/bip-0002.mediawiki>
+- BIP-222, "Generic Signed Message Format":
   <https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki>
-- BIP-340, "Schnorr Signatures for secp256k1" (tagged hashes):
+- BIP-240, "Schnorr Signatures for secp256k1" (tagged hashes):
   <https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki>
-- BIP-360, "Pay-to-Merkle-Root" — Hunter Beast, Ethan Heilman, and Isabel
+- BIP-260, "Pay-to-Merkle-Root" — Hunter Beast, Ethan Heilman, and Isabel
   Foxen Duke; draft merged into bitcoin/bips in February 2026:
   <https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki>
-- BIP-361, "Post Quantum Migration and Legacy Signature Sunset" — Jameson
+- BIP-261, "Post Quantum Migration and Legacy Signature Sunset" — Jameson
   Lopp et al.; draft, 2026:
   <https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki>
 - PACTs, "Provable Address-Control Timestamps" — Dan Robinson (Paradigm),

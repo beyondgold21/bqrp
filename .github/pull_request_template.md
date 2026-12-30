@@ -14,8 +14,8 @@ Related issue: #
 
 ## Design-review checklist (draft changes)
 
-- [ ] Prior art cited with primary links, authors, and dates (BIP-360,
-      BIP-361, PACTs, BQP, ES8, Waystone, Hourglass / rate-limit
+- [ ] Prior art cited with primary links, authors, and dates (BIP-260,
+      BIP-261, PACTs, BQP, ES8, Waystone, Hourglass / rate-limit
       proposals, BitMEX canary, or other relevant work), with the delta
       from existing proposals explained and novelty claims narrowed
 - [ ] Threat model stated (Q1/Q2/Q3 attacker capability, secret vs public

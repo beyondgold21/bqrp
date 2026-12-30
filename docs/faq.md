@@ -90,7 +90,7 @@ honestly.
 
 Shield is a pre-commitment registry. Before an emergency, a holder anchors a
 salted, **control-bound** commitment: it contains the hash of a
-script-appropriate proof of control (e.g. a BIP-322 full proof) over a
+script-appropriate proof of control (e.g. a BIP-222 full proof) over a
 message binding the coin, amount, destination, expiry, and salt. Anchors must
 be publicly enumerable; batch roots are eligible only if their leaf data is
 published.
@@ -161,14 +161,14 @@ upgrade and migration are complete, or dormant holders never move.
 Shield is insurance for coins that remain in legacy outputs. Rescue and
 Continuity are emergency measures if orderly migration fails.
 
-## How is BQRP different from BIP-360 and BIP-361?
+## How is BQRP different from BIP-260 and BIP-261?
 
-BIP-360 concerns an output type that reduces public-key exposure. BIP-361
+BIP-260 concerns an output type that reduces public-key exposure. BIP-261
 concerns planned migration and legacy-signature sunset.
 
 BQRP focuses on recovery evidence, emergency snapshot claims, and ledger
 continuity after a sudden break. Ideally, BQRP destinations and claim rules
-would align with BIP-360/BIP-361 directions rather than compete with them.
+would align with BIP-260/BIP-261 directions rather than compete with them.
 
 ## How is BQRP different from PACTs and Bitcoin Quantum Parachute?
 

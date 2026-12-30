@@ -38,7 +38,7 @@ security arguments in the drafts, we want to hear about it.
   for protocol design, consistent with Bitcoin's open review culture.
 - **Implementation vulnerabilities** in prototype code, or anything you
   believe could put users of experimental software at immediate risk:
-  email **yen@beyondgold21.com** with the subject line
+  email **<yen@beyondgold21.com>** with the subject line
   `[BQRP security]`. Please include reproduction steps or a proof of
   concept, affected files/versions, and your suggested severity.
 - Please do **not** include private keys, seed phrases, or personal data in

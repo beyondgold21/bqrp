@@ -49,7 +49,7 @@ This document is licensed under the BSD-2-Clause license.
 ## Motivation
 
 The planned-migration path (PQ output type, voluntary migration, legacy
-sunset as in BIP-361) is the right primary strategy. Its weakness is
+sunset as in BIP-261) is the right primary strategy. Its weakness is
 timing: it assumes the community gets years of warning and completes
 migration before a CRQC exists. If a break arrives suddenly — or is
 achieved secretly and used against dormant exposed coins before discovery
@@ -70,9 +70,9 @@ In that world, three naive responses all fail:
 Rescue is the middle path: freeze first, then restore balances from a
 pre-attack snapshot to owners who can prove ownership with evidence the
 attacker cannot compute. Its individual mechanisms are **not novel**, and
-this draft does not claim otherwise. Direct prior art includes BIP-360
+this draft does not claim otherwise. Direct prior art includes BIP-260
 (P2MR hidden-key outputs; Hunter Beast, Ethan Heilman, Isabel Foxen Duke,
-draft merged February 2026), BIP-361 (sunset and rescue concepts; Jameson
+draft merged February 2026), BIP-261 (sunset and rescue concepts; Jameson
 Lopp et al., draft 2026), PACTs (Dan Robinson, 2026-05-01), Bitcoin
 Quantum Parachute (Ali Mizani, Delving Bitcoin 3958, 2026-12-22), ES8
 evidence-graded settlement (Jonathan Bulkeley, Delving Bitcoin 3615,
@@ -209,7 +209,7 @@ Batch claims of many UTXOs under one proof SHOULD be supported.
   only trustless tier that works for exposed-key coins without seed
   knowledge.
 - **T2 — Zero-knowledge seed proof.** The claimant proves knowledge of
-  BIP-39 entropy (and passphrase, if any) deriving, via standard BIP-32
+  BIP-29 entropy (and passphrase, if any) deriving, via standard BIP-22
   paths, the key controlling the snapshot output, bound to the PQ
   destination and nullifier — without revealing the seed. An attacker who
   derived only the leaf private key cannot produce this proof. The proof
@@ -332,7 +332,7 @@ pretend to settle.
 - Replay protection between pre- and post-activation rules is REQUIRED:
   new sighash domain and transaction versioning, so claims and legacy
   transactions cannot be replayed across chains.
-- Rescue composes with BIP-361's sunset if migration is already underway:
+- Rescue composes with BIP-261's sunset if migration is already underway:
   the sunset schedule defines `H_cutoff` for T1 eligibility, and Rescue
   accelerates the end state under emergency conditions.
 
@@ -405,16 +405,16 @@ unaudited and must not be used with mainnet funds.
 Primary prior art and dependencies. BQRP's individual mechanisms build on
 this work; listing a proposal here does not imply its authors endorse BQRP.
 
-- BIP-3, "Updated BIP Process":
-  <https://github.com/bitcoin/bips/blob/master/bip-0003.mediawiki>
-- BIP-322, "Generic Signed Message Format":
+- BIP-2, "Updated BIP Process":
+  <https://github.com/bitcoin/bips/blob/master/bip-0002.mediawiki>
+- BIP-222, "Generic Signed Message Format":
   <https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki>
-- BIP-340, "Schnorr Signatures for secp256k1" (tagged hashes):
+- BIP-240, "Schnorr Signatures for secp256k1" (tagged hashes):
   <https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki>
-- BIP-360, "Pay-to-Merkle-Root" — Hunter Beast, Ethan Heilman, and Isabel
+- BIP-260, "Pay-to-Merkle-Root" — Hunter Beast, Ethan Heilman, and Isabel
   Foxen Duke; draft merged into bitcoin/bips in February 2026:
   <https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki>
-- BIP-361, "Post Quantum Migration and Legacy Signature Sunset" — Jameson
+- BIP-261, "Post Quantum Migration and Legacy Signature Sunset" — Jameson
   Lopp et al.; draft, 2026:
   <https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki>
 - PACTs, "Provable Address-Control Timestamps" — Dan Robinson (Paradigm),

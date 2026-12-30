@@ -30,6 +30,7 @@ descriptor are fixed smoke-test placeholders, not real proofs or keys.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -158,10 +159,8 @@ class RegtestNode:
     def stop(self) -> None:
         if self.process is None:
             return
-        try:
+        with contextlib.suppress(Exception):
             self.cli("stop")
-        except Exception:
-            pass
         try:
             self.process.wait(timeout=30)
         except subprocess.TimeoutExpired:

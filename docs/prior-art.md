@@ -16,8 +16,8 @@ formal submission.
 
 | Existing work | Author / date / status | Main idea | Relationship to BQRP |
 | --- | --- | --- | --- |
-| [BIP-360 P2MR](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki) | Hunter Beast, Ethan Heilman, Isabel Foxen Duke; draft BIP, not activated | Output type that avoids exposing a Taproot key-path public key | BQRP destinations should align with P2MR-style hidden-key outputs |
-| [BIP-361](https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki) | Jameson Lopp et al.; draft BIP, not activated | Scheduled post-quantum migration and legacy-signature sunset with rescue concepts | BQRP Rescue addresses a sudden break before an orderly sunset completes |
+| [BIP-260 P2MR](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki) | Hunter Beast, Ethan Heilman, Isabel Foxen Duke; draft BIP, not activated | Output type that avoids exposing a Taproot key-path public key | BQRP destinations should align with P2MR-style hidden-key outputs |
+| [BIP-261](https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki) | Jameson Lopp et al.; draft BIP, not activated | Scheduled post-quantum migration and legacy-signature sunset with rescue concepts | BQRP Rescue addresses a sudden break before an orderly sunset completes |
 | PACTs | Dan Robinson, May 1, 2026; research proposal (primary Paradigm post; see §4) | Private timestamped proof of address control, later proven with a STARK | Direct prior art for Shield; may be simpler and preferable |
 | [Bitcoin Quantum Parachute (BQP)](https://delvingbitcoin.org/t/bitcoin-quantum-parachute-bqp-a-dormant-emergency-plan-for-the-quantum-transition/3958) | Ali Mizani, Dec 22, 2026; Delving Bitcoin proposal | Pre-registered SLH-DSA second key and dormant emergency rule | Direct prior art for Shield/Rescue; may be simpler and preferable |
 | [ES8 evidence-graded settlement](https://delvingbitcoin.org/t/evidence-graded-settlement-handling-quantum-vulnerable-coins-without-a-freeze-spec-prototype-second-implementation/3615) | Jonathan Bulkeley; Delving Bitcoin spec/prototype | Classify post-trigger spends by evidence; escrow/challenge settlement without a blanket freeze | Alternative settlement philosophy; may be simpler and preferable to freeze-plus-snapshot |
@@ -27,14 +27,14 @@ formal submission.
 | Quantum canary (BitMEX) | BitMEX Research, Apr 2026; summarized at [qdayindex](https://qdayindex.com/learn/would-we-know-quantum-attack/) pending primary citation | Canary outputs whose spend evidences key derivation | Prior art for BQRP trigger evidence; not a BQRP invention |
 | Commit-and-reveal / Fawkescoin lineage | Long-standing protocol literature | Commit to a destination before revealing authorization data | Basis for T3 unexposed-key claims |
 
-## 2. BIP-360: Pay-to-Merkle-Root
+## 2. BIP-260: Pay-to-Merkle-Root
 
-BIP-360 proposes a Pay-to-Merkle-Root output type that removes Taproot's
+BIP-260 proposes a Pay-to-Merkle-Root output type that removes Taproot's
 key-path spend, reducing long-term public-key exposure. It is primarily an
 output-type proposal, not a complete post-quantum signature or recovery
 system.
 
-BQRP should not compete with BIP-360 by inventing an incompatible destination
+BQRP should not compete with BIP-260 by inventing an incompatible destination
 format without justification. Shield destination commitments and Rescue claim
 outputs should be expressible in terms of P2MR or whichever hidden-key output
 type the community ultimately adopts.
@@ -46,9 +46,9 @@ Open comparison points:
 - whether hybrid policies belong in the output type or wallet policy; and
 - how descriptors represent recovery paths.
 
-## 3. BIP-361: migration and legacy-signature sunset
+## 3. BIP-261: migration and legacy-signature sunset
 
-BIP-361 addresses planned migration away from quantum-vulnerable signatures and
+BIP-261 addresses planned migration away from quantum-vulnerable signatures and
 a later sunset of legacy spending rules, with rescue concepts for coins that
 have not moved.
 
@@ -58,12 +58,12 @@ BQRP differs in emphasis:
 - Rescue focuses on a sudden proven break and emergency snapshot claims.
 - Continuity focuses on post-snapshot ledger reconstruction.
 
-If an orderly BIP-361-style migration succeeds, much of BQRP may be
+If an orderly BIP-261-style migration succeeds, much of BQRP may be
 unnecessary. That would be a good outcome. BQRP is insurance for the case in
 which the break arrives before the schedule completes.
 
 Reviewers should check whether BQRP's claim tiers can be expressed as a rescue
-path compatible with BIP-361 rather than as a competing sunset regime.
+path compatible with BIP-261 rather than as a competing sunset regime.
 
 ## 4. PACTs
 
@@ -72,7 +72,7 @@ Dan Robinson's Provable Address-Control Timestamps (PACTs), published May 1,
 [The Block](https://www.theblock.co/news/ecosystems/2026-05-01-paradigm-researcher-timestamp-escape-hatch-satoshi-era-bitcoin-quantum-399738)),
 propose that holders
 privately timestamp proof of address control before a quantum break. The design
-uses a secret salt, a BIP-322 control proof, and OpenTimestamps anchoring. If a
+uses a secret salt, a BIP-222 control proof, and OpenTimestamps anchoring. If a
 future sunset or freeze is adopted, the holder could later present a
 post-quantum-secure proof, such as a STARK, showing that the commitment existed
 before the cutoff without revealing the underlying proof.

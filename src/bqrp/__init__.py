@@ -18,7 +18,6 @@ from .commitment import (
     verify_commitment,
     verify_opening,
 )
-from .core_rpc import BitcoinCoreRPC, CoreRPCError, CrossCheckResult, cross_check_archive
 from .continuity import (
     InputRef,
     ReplayDecision,
@@ -29,6 +28,7 @@ from .continuity import (
     classify_transaction,
     replay_transactions,
 )
+from .core_rpc import BitcoinCoreRPC, CoreRPCError, CrossCheckResult, cross_check_archive
 from .hashing import domain_hash, tagged_hash
 from .merkle import MerkleProof, MerkleTree, verify_merkle_proof
 from .registry import (
