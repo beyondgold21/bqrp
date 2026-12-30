@@ -26,6 +26,25 @@ legitimate by default. Rejecting Continuity does not affect Shield or Rescue.
 > protect real funds. Nothing in this repository changes Bitcoin's current
 > rules.
 
+## Narrow review profile v2
+
+[Review profile v2](docs/review-profile-v2.md) is the current, narrowed
+scope for review. It addresses second-round counterexamples with direct
+anchors only, an activation-parent partition, fixed competition windows,
+dormant late-proof rights and no standalone legacy-key revocation.
+**Coins already spent before activation cannot be recovered.**
+
+The earlier **v1 material is historical**: its broader design text,
+encodings, test vectors, demo, registry and Merkle-batching prototype are
+preserved unchanged for regression and comparison only. V1 evidence is
+not eligible under v2, batching is future research rather than a v2 core
+path, and where v1-era text conflicts with the v2 profile or the
+[state machine](docs/state-machine.md), the v2 documents govern the core
+claims. The v2 model uses synthetic verifier outcomes, not real proof
+verification. Continuity is an appendix outside core. Local validation
+results and their limits are recorded in
+[docs/validation-review.md](docs/validation-review.md).
+
 ## The core principle
 
 After a practical key-derivation break, a legacy private key no longer proves
@@ -36,9 +55,9 @@ cannot forge after the fact, such as:
 
 - a control-bound commitment anchored before the relevant cutoff (see Shield
   below);
-- knowledge of the wallet seed from which a key was derived;
-- control of a public key that had not been exposed before the emergency; or
-- a tightly bounded, publicly accountable custodian attestation.
+- knowledge of the wallet seed from which a key was derived (limited T2 profile).
+
+T3 and T4 are separate research ideas, not core claim paths.
 
 A legacy private-key signature alone is **never** sufficient for a BQRP rescue
 claim.
@@ -47,7 +66,7 @@ claim.
 
 “Lossless” here means only **balance-preserving before fees and recovery
 costs, for owners who can present qualifying proof**. Claim fees, proof
-generation, batching, and operational recovery costs can still reduce what an
+generation and operational recovery costs can still reduce what an
 owner ultimately receives. BQRP is designed to preserve qualifying balances
 before those costs, Bitcoin's 21 million supply cap, and as much transaction
 finality as possible.
@@ -55,8 +74,10 @@ finality as possible.
 It cannot honestly promise recovery of every coin. An exposed-key coin whose
 owner has neither a prior commitment nor a usable seed proof is
 cryptographically indistinguishable from a coin controlled by an attacker. Under
-this proposal, such a coin would remain frozen or unspendable rather than be
-reallocated, auctioned, burned for redistribution, or replaced with new supply.
+this proposal, such a coin would be dormant (T5): its legacy spend is
+frozen, a later qualifying proof may still claim it, and it is never
+reallocated, auctioned, burned for redistribution, or replaced with new
+supply.
 
 That limitation is not an implementation detail. It is the central reason to
 design and review recovery evidence **before** an emergency.
@@ -70,7 +91,7 @@ design and review recovery evidence **before** an emergency.
 | Consensus | No Bitcoin network consensus or activation schedule |
 | Reference code | Non-normative state-machine toy only; not consensus code |
 | Release gate | **Not releasable for real funds.** Public review, byte-level specification, independent implementations, and adversarial test vectors are required first |
-| Known blockers | Control-proof profiles per script class; anchor enumeration and batch data availability; Rescue state-transition rules (likely hard fork / new-chain coordination); post-quantum output and signature selection. Appendix-only Continuity theft-evidence grading and appeal process are not blockers for Shield or Rescue |
+| Known blockers | Control-proof profiles per script class; direct-anchor enumeration and inclusion verification; Rescue state-transition rules (likely hard fork / new-chain coordination); post-quantum output and signature selection. Batch data availability is future research, not a v2 core blocker, because v2 admits direct anchors only. Appendix-only Continuity theft-evidence grading and appeal process are not blockers for Shield or Rescue |
 | Optional examples | `SKIP` is **not** a pass: `examples/regtest_smoke.py` and `examples/mldsa_demo.py` printing `SKIP` means they were not exercised (missing Bitcoin Core / OpenSSL 3.5+), and CI does not run them as passes (see Quickstart) |
 | Cryptography | Algorithm-agile design; no post-quantum signature choice is settled |
 | Security review | Independent review requested; no audit claimed |
@@ -86,12 +107,11 @@ flowchart TD
     C --> D
     D -->|No| E[Continue normal migration and review]
     D -->|Yes| F[Rescue: freeze exposed legacy spends]
-    F --> G[Snapshot UTXO set before proven theft]
-    G --> H[Tiered claims into post-quantum outputs]
-    H --> I[Optional appendix: Continuity excises only canary-grade decisively evidenced theft]
-    I --> J[Replay unknown, suspected, and legitimate transactions as legitimate]
-    J --> K[Preserve provable balances and 21M cap]
-    H --> L[Unprovable exposed coins remain frozen]
+    F --> G[Partition validated activation-parent UTXOs]
+    G --> H[Pending T1 or T2 claim]
+    G --> P[Ordinary outputs stay spendable]
+    H --> K[One final payout and fee]
+    G --> L[T5 dormant: later proof may claim, never reallocated]
 ```
 
 The two core modules are deliberately separable, and the Continuity appendix
@@ -119,21 +139,15 @@ Shield commitments **MUST be control-bound**. A commitment binds:
 - `expiry_height`; and
 - a secret `salt` retained by the holder.
 
-At claim time the holder reveals the control proof; the anchored commitment
-proves that this proof existed before the cutoff. The **earliest valid
-control-bound commitment wins**. Commitments without a valid control proof —
-including junk or griefing commitments naming someone else's coin — are
-ineligible and confer no priority.
-
-Anchors must be **publicly enumerable** (a standard OP_RETURN magic, or a
-batch root whose leaf data is published under a data-availability
-requirement), and a claim must reference its anchor. T1 claims are provisional
-during a claim challenge window (provisionally 2,016 blocks from claim
-recording, distinct from the anchor data-availability window) in which an
-earlier valid control-bound commitment supersedes; they finalize only after the
-window. Batch roots without available leaf data are ineligible. Enumerating
-anchors and tracking provisional claims imposes indexing and state burden on
-nodes and auditors; that cost is part of the design, not an afterthought.
+At claim time reveal the control proof and authenticated direct anchor.
+Priority is earliest verified timely presented T1, not proof of absence
+of earlier hidden commitments. The first valid candidate opens a fixed
+competition window; successful challenges never restart it. Off-chain
+batches are excluded from this profile (future research only; v2 core is
+direct anchors only), as is standalone legacy-key revocation: a secretly
+derived legacy key could otherwise revoke the legitimate owner's
+commitment, so a legacy key alone cannot authenticate revocation or
+supersession.
 
 Script classes are not uniform: P2PK, single-signature, multisig-threshold,
 timelocked, and complex or custodial scripts may each need a separate
@@ -150,30 +164,26 @@ Draft module document: [BQRP-1: Shield](bips/bqrp-1-shield.md)
 
 ### 2. Rescue — emergency freeze and snapshot claims
 
-Rescue addresses a sudden, proven break. Its sequence is:
-
-1. freeze the legacy spends that would let an attacker move exposed coins;
-2. select a snapshot height before the earliest decisively evidenced theft,
-   with a safety margin for delayed detection;
-3. convert snapshot UTXOs into claimable rights rather than spendable legacy
-   outputs;
-4. accept tiered ownership proofs; and
-5. pay claims only to destination-bound post-quantum outputs.
+Rescue studies a sudden, proven break. The narrow profile atomically
+partitions the validated activation-parent UTXO set into ordinary outputs
+and recovery rights. Only the latter may be claimed. No historical
+snapshot or replay is in the core. Prior theft cannot be undone.
+Pending T1/T2 candidates compete in a fixed window and only one
+payout and fee can finalize on the surviving branch.
 
 #### Claim tiers
 
 | Tier | Evidence | Intended use |
 | --- | --- | --- |
 | **T1** | Mature, valid control-bound Shield commitment anchored before cutoff, surviving the challenge window | Strongest general recovery path, including exposed-key coins |
-| **T2** | Zero-knowledge proof of wallet-seed knowledge; initial scope limited to one HD wallet profile (BIP-39 + BIP-32/44, path `m/44'/0'/0'`; see specification §9.5) | Owners of that HD wallet profile who did not pre-commit |
+| **T2** | Zero-knowledge proof of wallet-seed knowledge; initial scope limited to one HD wallet profile (BIP-39 + BIP-32/44, path `m/44'/0'/0'/0/i`; see specification §9.5) | Owners of that HD wallet profile who did not pre-commit |
 | **T3 (non-normative / experimental)** | Commit-and-reveal using a previously unexposed public key | Unexposed-key coins while derivation is slower than confirmation |
 | **T4 (non-normative / experimental)** | Bounded custodian or multisig attestation | Publicly identifiable custodial and threshold-script coins only |
-| **T5** | No qualifying evidence | No claim; coin remains frozen/unspendable and is not reallocated |
+| **T5** | No qualifying evidence presented | Dormant; legacy spend frozen; a later qualifying proof may claim; never reallocated |
 
-T3 and T4 are **non-normative / experimental**: they are not settled core
-claim paths and must not be relied on as if they were. T2's initial scope is
+T3 and T4 are **non-normative / experimental**: they are excluded from core settlement and must not be relied on as if they were. T2's initial scope is
 limited to the single HD wallet profile above (BIP-39 + BIP-32/44, path
-`m/44'/0'/0'`; see specification §9.5); other wallet profiles are out of
+`m/44'/0'/0'/0/i`; see specification §9.5); other wallet profiles are out of
 initial scope unless separately specified and reviewed.
 
 Rescue's freeze, snapshot-claim state, and nullifier set are **likely a hard
@@ -200,8 +210,8 @@ usually be “proven” from chain heuristics. Suspected theft is
 **evidence-graded**:
 
 - only canary-grade decisive evidence could ever justify excision (for
-  example, a spend of a properly constructed canary output, or a publicly
-  verifiable key-derivation demonstration tied to the transaction);
+  example, a spend of a properly constructed canary output, or a signed
+  challenge using a properly constructed canary key);
 - dormancy, address clustering, timing, and market behavior are **signals, not
   proof**, and never suffice for excision on their own;
 - unknown, suspected, or unclassifiable transactions replay as legitimate by
@@ -228,9 +238,9 @@ the same ground. See [Prior art](docs/prior-art.md) for sources and detail.
 
 | Existing work | Approach | What it covers | BQRP delta or relationship |
 | --- | --- | --- | --- |
-| PACTs | Private timestamped BIP-322 address-control proof, later proven post-quantum (e.g. STARK) | Pre-break ownership evidence without moving coins | Direct prior art for Shield and likely simpler and more private; BQRP only adds destination binding, batching/priority rules, and integration with other claim tiers |
+| PACTs | Private timestamped BIP-322 address-control proof, later proven post-quantum (e.g. STARK) | Pre-break ownership evidence without moving coins | Direct prior art for Shield and likely simpler and more private; BQRP only adds destination binding, direct-anchor priority rules, and integration with other claim tiers (batching is future research, not v2 core) |
 | Bitcoin Quantum Parachute (BQP) | Pre-registered post-quantum second key plus dormant emergency rule and canary trigger | Registration and emergency activation in one design | Direct prior art for Shield/Rescue and arguably a simpler complete package; BQRP separates its core modules, stays algorithm-agile, and adds tiered snapshot claims |
-| ES8 | Evidence-graded settlement with escrow/challenge windows, no blanket freeze | Post-trigger spend settlement; published spec, prototype, and second implementation | More complete and implementation-tested as a settlement design; BQRP differs by freezing first and leaving unprovable coins frozen, a policy choice reviewers may reject in ES8's favor |
+| ES8 | Evidence-graded settlement with escrow/challenge windows, no blanket freeze | Post-trigger spend settlement; published spec, prototype, and second implementation | More complete and implementation-tested as a settlement design; BQRP differs by freezing legacy spends first and leaving coins with no qualifying proof dormant (T5: a later qualifying proof may claim; never reallocated), a policy choice reviewers may reject in ES8's favor |
 | BIP-361 | Scheduled migration to post-quantum outputs, then legacy-signature sunset with rescue concepts | Orderly, planned transition if there is enough warning time | If BIP-361-style migration completes in time, most of BQRP is unnecessary; BQRP only addresses a sudden break before the schedule finishes |
 | Hourglass | Rate-limit spends from exposed-key (especially P2PK) outputs instead of freezing them | Slowing attacker extraction while preserving some spendability | Less disruptive and less confiscation-like than Rescue's freeze, at the cost of letting a patient attacker steal slowly; a possible complement or milder first stage |
 | Waystone | P2MR-based cryptography upgrade with SHRINCS-direction and hybrid signature options | The post-quantum destination/output layer BQRP claims would pay into | Not a recovery competitor; BQRP should align its destination descriptor with Waystone if that direction wins, rather than inventing its own output type |
@@ -240,12 +250,15 @@ the same ground. See [Prior art](docs/prior-art.md) for sources and detail.
 - Preserve, before fees and recovery costs, every balance whose owner can
   present attacker-unforgeable evidence.
 - Avoid a full-chain rollback and minimize damage to legitimate finality.
-- Preserve the 21 million cap; do not mint compensation or reallocate frozen
-  coins.
+- Preserve the 21 million cap; do not mint compensation or reallocate
+  dormant (T5) coins, whose legacy spend is frozen but which a later
+  qualifying proof may claim.
 - Keep recovery destination-bound so claims cannot be redirected by miners,
   relayers, fee sponsors, or front-runners.
-- Support batching so exchanges, custodians, and wallet users are not forced
-  into one expensive on-chain registration per coin.
+- Keep the v2 core to direct anchors. Investigate batching only as
+  roadmap/future research, so that a future design might spare exchanges,
+  custodians, and wallet users one on-chain registration per coin without
+  making off-chain data availability a core consensus dependency.
 - Remain algorithm-agile while Bitcoin's post-quantum signature and output-type
   work is unsettled.
 - Make emergency triggers evidence-based and publicly verifiable.
@@ -333,6 +346,8 @@ do and do not prove.
 
 ## Documentation
 
+- [Review profile v2](docs/review-profile-v2.md) — the narrowed current
+  review scope, exact experimental v2 encodings, and remaining blockers.
 - [Specification](docs/specification.md) — modular protocol design, claim
   rules, provisional parameters, and open questions.
 - [State machine and invariants](docs/state-machine.md) — state transitions
@@ -351,6 +366,8 @@ do and do not prove.
 - [Implementation notes](docs/implementation-notes.md) — snapshot archive
   design, Bitcoin Core cross-check limits, regtest anchor smoke test, and
   the ML-DSA-65 candidate-scheme demo.
+- [Validation review](docs/validation-review.md) — dated local validation
+  results, what was skipped, and what they do not prove.
 
 Core module drafts:
 

@@ -1,4 +1,9 @@
-"""Snapshot claim ledger and nullifier derivation.
+"""Historical v1 snapshot claim ledger and nullifier derivation.
+
+This is not the v2 state machine (see ``hardened.py``): its ``FROZEN``
+toy state is a v1 bookkeeping fixture, whereas v2 T5 is dormant —
+legacy spend frozen, a later qualifying proof may claim, never
+reallocated.
 
 Non-normative toy prototype: the ledger is an in-memory state-machine
 model. It deliberately does not verify zero-knowledge proofs, BIP-322 or

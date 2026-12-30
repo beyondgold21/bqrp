@@ -18,6 +18,18 @@ snapshot is actually published. The drafts are **not** submitted or
 assigned BIPs, **not** activated on any Bitcoin network, and **not**
 suitable for mainnet funds.
 
+### Changed in narrow review profile v2
+
+- Fix anchor location tie-breaking and fail closed on missing or contradictory metadata.
+- Introduce script-bound v2 control and full-context claim digests; preserve v1 bytes.
+- Model the activation-parent partition, fixed competition and dormant late-proof rights.
+- Exclude standalone legacy-key revocation/supersession (a secretly
+  derived legacy key cannot authenticate revocation), off-chain batches
+  (batching is roadmap/future research; v2 core is direct anchors only),
+  T3/T4 and historical replay. T5 is dormant: legacy spend frozen, a
+  later qualifying proof may claim, never reallocated.
+- Actual script/PQ proof checks, classifier, real consensus and rollback remain unimplemented.
+
 ### Added
 
 - BQRP-1 "Shield": pre-commitment recovery registry draft
@@ -35,7 +47,8 @@ suitable for mainnet funds.
   fees and costs, and only for qualifying owners who can present proof a
   quantum attacker cannot forge. Exposed-key coins with no pre-commitment
   and no usable seed proof cannot be distinguished from
-  attacker-controlled coins and are proposed to remain frozen, never
+  attacker-controlled coins and are proposed to remain dormant (T5:
+  legacy spend frozen, a later qualifying proof may claim), never
   reallocated and never replaced by new issuance.
 - Community process documents: contribution, governance, security, and
   support policies.

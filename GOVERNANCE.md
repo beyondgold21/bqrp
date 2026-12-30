@@ -24,8 +24,10 @@ have the governance of a mature protocol project would be misleading.
    summarized in [CHANGELOG.md](CHANGELOG.md).
 2. **Rough consensus, maintainer tie-break.** The maintainer seeks
    agreement among informed reviewers. Where consensus does not emerge —
-   as is likely for policy questions such as permanent freezing of
-   unprovable coins — the draft records the disagreement in its Open
+   as is likely for policy questions such as the dormant (T5) treatment
+   of coins with no qualifying proof (legacy spend frozen, a later
+   qualifying proof may claim, never reallocated) — the draft records
+   the disagreement in its Open
    Questions section rather than declaring a winner.
 3. **No silent parameter changes.** Provisional parameters (maturity
    periods, snapshot offsets, signature candidates) may only change with a

@@ -50,8 +50,9 @@ were ever taken up independently, would be to preserve transaction finality
 for honest users, deny the attacker the proceeds of *proven* theft, and keep
 the 21 million supply cap and ownership continuity intact. "Lossless" means
 balance-preserving before fees and costs, and only for qualifying owners.
-Unprovable exposed coins remain frozen under BQRP-2 tier T5; Continuity
-never reallocates them. Rejecting Continuity does not affect Shield or
+Exposed coins with no qualifying proof presented are dormant under
+BQRP-2 tier T5 (legacy spend frozen; a later qualifying proof may
+claim; never reallocated); Continuity never reallocates them. Rejecting Continuity does not affect Shield or
 Rescue.
 
 ## Copyright
@@ -97,6 +98,12 @@ and Waystone/SHRINCS (Delving Bitcoin 3789) for post-recovery outputs.
 Continuity's narrower claim is the evidence-graded classification-and-
 replay procedure and its guardrails. Prior-art corrections are solicited;
 see the repository's contributing guide.
+
+The earlier requirement to publish a classification through the activation
+block before activation was impossible. A research variant must specify a
+separate fixed review boundary H_close before H_act, appeals and how later
+valid transactions are handled without resurrecting spent value. That tail
+transition is not specified. This appendix is not an executable proposal.
 
 ## Specification (appendix research note; hypothetical rules)
 
@@ -172,8 +179,8 @@ an enumerated criterion could capture an honest spend its authors did not
 foresee. Excising an honest transaction is confiscation by algorithm, so
 activation MUST include, at minimum:
 
-- **Pre-activation publication.** The full classification record for
-  `(H_snap, H_act]` is published before activation, in a form any node
+- **Pre-activation publication.** The full classification record must cover a finalized, pre-activation
+  segment ending at a separate H_close < H_act and be published before activation, in a form any node
   can recompute, with a challenge/appeal window (length provisional, to
   be set by the activating rules) during which affected owners can
   present counter-evidence — for example a BQRP-1 control-bound
@@ -244,7 +251,8 @@ chain segment and rules MUST produce byte-identical recovered UTXO sets.
   allocation must be decided explicitly before activation (see "False
   positives, appeal, and loss allocation"), and it is not hidden behind
   the word "lossless".
-- T5 unprovable coins stay frozen. Continuity MUST NOT be used to
+- T5 coins stay dormant: legacy spend frozen, a later qualifying proof
+  may claim, never reallocated. Continuity MUST NOT be used to
   reallocate, auction, or "recycle" them.
 
 ### Algorithm agility
@@ -286,7 +294,9 @@ this appendix claims to explore.
 
 **Supply and neutrality.** Excision removes theft *proceeds*, not coins
 from existence: stolen inputs return to snapshot ownership for claiming,
-unprovable coins freeze, and no new issuance is created. The 21 million
+dormant (T5) coins keep their legacy spend frozen while remaining
+claimable by a later qualifying proof and never reallocated, and no
+new issuance is created. The 21 million
 cap and the issued-supply accounting are preserved exactly.
 
 ## Backwards Compatibility

@@ -31,7 +31,7 @@ body:
       options:
         - Attack / counterexample
         - Design flaw or underspecification
-        - Policy disagreement (e.g. freezing unprovable coins)
+        - Policy disagreement (e.g. dormant T5 treatment: legacy spend frozen, later qualifying proof may claim, never reallocated)
         - Parameter change proposal
         - Clarification request
         - Deployment / wallet UX concern

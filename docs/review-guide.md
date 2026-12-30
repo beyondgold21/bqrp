@@ -33,9 +33,12 @@ Please test these claims adversarially:
 2. A Shield commitment is control-bound and cannot be redirected to a
    different coin or destination; junk commitments without a valid control
    proof are ineligible and cannot block a legitimate claim.
-3. Earliest-valid priority is provable from publicly enumerable anchors
-   (batch roots without available leaf data are ineligible), and the
-   challenge window correctly lets an earlier valid commitment supersede.
+3. Earliest-valid priority is provable from publicly enumerable direct
+   anchors (batch roots are ineligible in the v2 core; batching is
+   future research), and the fixed challenge window correctly lets an
+   earlier valid commitment prevail in competition. There is no
+   standalone legacy-key revocation to test as a core feature, because a
+   secretly derived legacy key cannot authenticate revocation.
 4. A claim cannot be replayed across forks, snapshots, or outpoints
    (snapshot root + activation/fork identifier binding, not genesis alone).
 5. T2 seed proofs do not leak seed material and cannot be forged by an attacker
@@ -56,7 +59,8 @@ If any claim fails, a concrete counterexample is the most useful response.
 ### Cryptography
 
 - commitment construction, salt length, and domain separation;
-- Merkle batching and inclusion proofs;
+- Merkle batching and inclusion proofs (historical v1 / future
+  research only, not v2 core);
 - zero-knowledge statement for seed knowledge;
 - proof-system soundness, setup, and post-quantum security;
 - nullifier derivation and unlinkability;
@@ -85,7 +89,8 @@ If any claim fails, a concrete counterexample is the most useful response.
 
 ### Custodians and exchanges
 
-- batch inclusion proofs for customers;
+- batch inclusion proofs for customers (future batch research only;
+  v2 core is direct anchors only);
 - liability reconciliation;
 - omnibus wallet claim allocation;
 - insolvency and legal-process interaction;
@@ -94,7 +99,8 @@ If any claim fails, a concrete counterexample is the most useful response.
 
 ### Economics and governance
 
-- property-rights effects of freezing unprovable coins;
+- property-rights effects of dormant (T5) coins: legacy spend frozen,
+  a later qualifying proof may claim, never reallocated;
 - false-trigger and panic costs;
 - snapshot-height distributional effects;
 - emergency-power expiry;

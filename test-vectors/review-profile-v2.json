@@ -1,0 +1,25 @@
+{
+  "schema": "bqrp-review-profile/v2",
+  "warning": "Synthetic proof bytes, not signatures. No consensus or real-fund use.",
+  "input": {
+    "chain_id": "abababababababababababababababababababababababababababababababab",
+    "txid": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "vout": 0,
+    "amount_sats": 100000,
+    "script_hex": "73796e74686574696320736372697074206279746573",
+    "destination": "2222222222222222222222222222222222222222222222222222222222222222",
+    "expiry": 1000000,
+    "salt_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+    "proof_hex": "666978747572652c206e6f742061207369676e6174757265",
+    "anchor_height": 900000,
+    "anchor_txid": "1111111111111111111111111111111111111111111111111111111111111111",
+    "anchor_position": 0,
+    "snapshot": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "activation": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+    "tier": "T1",
+    "fee": 1000
+  },
+  "control_message_digest": "8980e9c45dc85c362df3cf04b703e553bbd437dcb4e62f41cd42ba747de88e8e",
+  "commitment_id": "00e8703b2f9c543b27e5088b42829a9ed488e6d668cd7aea4a1fa618f030f1bd",
+  "claim_context_digest": "96514210eb1ac74ba69d46c9efd8ee10d7452ab0326ec987d6030b3a40a469f6"
+}

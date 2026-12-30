@@ -7,6 +7,11 @@ have been answered well enough to justify the work.
 
 No phase implies Bitcoin network consensus, BIP assignment, or activation.
 
+The v2 milestone is independent reproduction of the narrowed profile,
+then actual proof verification on synthetic keys. Historical reconstruction,
+T3/T4 and batching are separate research tracks. The state machine remains
+a toy; see [review profile v2](review-profile-v2.md).
+
 ## Guiding principles
 
 - Prefer orderly post-quantum migration over emergency recovery.
@@ -71,14 +76,16 @@ Review tracks:
 3. **Wallet and custody operations**
    - registration and recovery-artifact backup;
    - hardware-wallet feasibility;
-   - custodian batch inclusion proofs;
+   - custodian batch inclusion proofs (future batch research only;
+     v2 core is direct anchors only);
    - inheritance, key rotation, and account recovery;
    - small-balance claim economics.
 
 4. **Economics and governance**
    - freeze scope and false-trigger cost;
    - snapshot-height selection;
-   - treatment of unprovable coins;
+   - treatment of dormant (T5) coins: legacy spend frozen, a later
+     qualifying proof may claim, never reallocated;
    - emergency-power expiry;
    - chain-split and ticker-recognition risks.
 
@@ -126,7 +133,8 @@ Exit criteria:
 
 Prototype tracks:
 
-- Shield registration and batch-anchor verification;
+- Shield registration and direct-anchor verification (batch-anchor
+  verification only as future research, not v2 core);
 - wallet recovery-artifact creation, backup, and restore;
 - T1 commitment claims;
 - T2 seed-proof proving and verification benchmarks, initially for the single
@@ -158,7 +166,8 @@ operational risk.
 Readiness areas:
 
 - software and hardware wallet support;
-- custodian and exchange batch registration;
+- custodian and exchange batch registration (future research only,
+  if its data-availability problem is solved; not v2 core);
 - customer inclusion-proof verification;
 - inheritance and corporate-succession procedures;
 - Lightning migration and emergency-close behavior;
@@ -181,8 +190,9 @@ proposal process.
 
 Possible core submissions could include:
 
-- a Shield commitment format (control-bound, enumerable anchors, batch data
-  availability, challenge window);
+- a Shield commitment format (control-bound, enumerable direct anchors,
+  challenge window; batch data availability only if batching is ever
+  proposed separately as future research);
 - a rescue-claim framework; or
 - an emergency-freeze specification.
 
@@ -229,9 +239,14 @@ If those questions cannot be answered, BQRP should remain dormant research.
 - Compare directly with PACTs and BQP registration; defer if simpler.
 - Define control-proof profiles and eligibility per script class (P2PK,
   single-sig, multisig threshold, timelock, complex/custodial).
-- Specify anchor enumeration, batch leaf data availability, earliest-valid
-  priority, and the challenge window; measure indexing/state burden.
-- Solve renewal, revocation, and inheritance.
+- Specify direct-anchor enumeration, earliest-valid priority, and the
+  challenge window; measure indexing/state burden. Batch leaf data
+  availability is a future-research question only, not a v2 core gate.
+- Solve renewal and inheritance without standalone legacy-key
+  revocation: the core recognizes no legacy-key-only revocation or
+  supersession, because a secretly derived legacy key could revoke the
+  legitimate owner's commitment. Any future rotation needs independent
+  authentication, researched separately.
 - Measure privacy against dictionary and correlation attacks.
 
 ### Rescue

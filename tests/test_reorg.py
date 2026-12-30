@@ -19,8 +19,10 @@ simulation. Known gaps they deliberately do **not** paper over:
 - There is no provisional/challenged claim state in the ledger, so a
   reorg during the T1 challenge window can only be modeled as height
   arithmetic in ``bqrp.registry``, not as a ledger transition.
-- Anchor existence, anchor height, and batch data availability are
-  caller assertions; the code cannot tell that an anchor was reorged out.
+- Anchor existence and anchor height are caller assertions (batch data
+  availability concerns only the historical v1 / future-research batch
+  path, not the v2 direct-anchor core); the code cannot tell that an
+  anchor was reorged out.
 - Nullifier uniqueness is enforced per ledger object only. Two ledgers
   for competing branches can each accept a claim for the same outpoint;
   only fork choice (outside this prototype) decides which one counts.
@@ -36,13 +38,20 @@ from bqrp.registry import (
     DEFAULT_CHALLENGE_BLOCKS,
     DEFAULT_MATURITY_BLOCKS,
     IneligibilityReason,
-    RegistryRecord,
     claim_finalization_height,
     resolve_claim_challenge,
     select_commitment,
 )
+from bqrp.registry import RegistryRecord as _RegistryRecord
 from bqrp.types import OutPoint
 from bqrp.vectors import BITCOIN_GENESIS_HASH, TEST_ACTIVATION_ID, TEST_SNAPSHOT_ROOT
+
+
+# Synthetic anchor metadata for these bookkeeping-only fixtures.
+def RegistryRecord(commitment_value, *args, **kwargs):
+    kwargs.setdefault("anchor_txid", commitment_value.commitment_id)
+    return _RegistryRecord(commitment_value, *args, **kwargs)
+
 
 DESTINATION = "cc" * 32
 OTHER_DESTINATION = "dd" * 32

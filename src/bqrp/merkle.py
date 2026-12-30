@@ -1,4 +1,7 @@
-"""Merkle batching for commitment identifiers.
+"""Historical v1 Merkle batching for commitment identifiers.
+
+Batching is not part of the v2 narrow core (direct anchors only); this
+module is preserved for v1 regression and future batch research.
 
 Leaves and internal nodes use different domain tags. When a level has an odd
 number of nodes, the final node is duplicated, as in Bitcoin's Merkle tree.

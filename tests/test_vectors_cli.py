@@ -97,7 +97,7 @@ class CliTests(unittest.TestCase):
             "commitment_id:",
             "proof_valid:   True",
             "claim_payout:  249000 sats",
-            "frozen:        100000 sats",
+            "dormant_v1_toy_frozen: 100000 sats",
             "replayed:",
             "excluded:",
         ):

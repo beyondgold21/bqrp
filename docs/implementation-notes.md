@@ -7,6 +7,16 @@ adjacent pieces (a regtest anchor, a candidate signature scheme) so
 reviewers can see where the design meets real software and where it
 does not yet.
 
+## Narrow v2 synthetic model
+
+The initial review profile now partitions the validated activation-parent
+inventory; prior theft cannot be recovered. See [review-profile-v2.md](review-profile-v2.md)
+and [state-machine.md](state-machine.md). The v1 archive, commitment format,
+regtest smoke and ML-DSA example below are historical/adjacent experiments.
+They do not implement the v2 proof or state-transition rules.
+The v2 encodings are separate from the preserved v1 vectors.
+No actual on-chain verification, script authorization or fork choice exists.
+
 ## Snapshot archive and root design
 
 Rescue claims are made against a snapshot of the UTXO set at a chosen
@@ -148,10 +158,13 @@ out explicitly, because BQRP deliberately avoids both:
    *every* identified anchor's off-chain data to be available, anyone
    can halt recovery for the whole system by anchoring junk whose
    data is never published — a cheap, permanent denial of service.
-   BQRP instead treats each claim independently: anchors must be
-   publicly enumerable, batch roots require published leaf data to be
-   eligible, and a challenge window lets an earlier valid
-   control-bound commitment supersede a later one. An unavailable or
+   BQRP instead treats each claim independently: v2 core anchors are
+   direct and publicly enumerable (batch roots are historical v1 /
+   future research and are ineligible in v2), and a challenge window
+   lets an earlier valid control-bound commitment prevail over a later
+   one in competition. That competition outcome is not revocation:
+   there is no standalone legacy-key revocation in the core, because a
+   secretly derived legacy key cannot authenticate it. An unavailable or
    invalid registration harms only itself; it cannot freeze other
    owners' claims.
 
@@ -188,7 +201,7 @@ success:
 The unit test suite (`make check`) has no equivalent skip path for its
 core assertions: a green run means those toy-model tests actually ran.
 It still proves bookkeeping only, for the reasons in the
-[state machine](state-machine.md) §8–§9. Reproduction steps for
+[state machine](state-machine.md) and [review profile v2](review-profile-v2.md). Reproduction steps for
 reviewers are collected in the [review checklist](review-checklist.md).
 
 ## Test vectors
@@ -239,7 +252,7 @@ version strings exist to prevent.
 | Control-proof hash | `BQRP/control-proof/v1` |
 | Destination descriptor hash | `BQRP/pq-destination-descriptor/v1` |
 | Claim nullifier | `BQRP/claim-nullifier/v1` |
-| Merkle leaf / node / root | `BQRP/merkle-leaf/v1`, `BQRP/merkle-node/v1`, `BQRP/merkle-root/v1` |
+| Merkle leaf / node / root (historical v1 batching; not v2 core) | `BQRP/merkle-leaf/v1`, `BQRP/merkle-node/v1`, `BQRP/merkle-root/v1` |
 | Archive coin / empty root / archive ID | `BQRP/archive-coin/v1`, `BQRP/archive-empty/v1`, `BQRP/archive/v1` |
 | Snapshot archive format | `bqrp-snapshot-archive/v1` |
 | Test-vector schema | `bqrp-test-vectors/v2` |

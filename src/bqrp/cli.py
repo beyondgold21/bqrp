@@ -50,6 +50,7 @@ def run_demo() -> str:
                 commitment=commitment,
                 anchored_height=900_000,
                 control_proof_valid=True,
+                anchor_txid="aa" * 32,  # synthetic location, not a chain fact
             )
         ],
         chain_id=BITCOIN_GENESIS_HASH,
@@ -102,14 +103,17 @@ def run_demo() -> str:
     )
 
     lines = [
-        "BQRP non-normative toy prototype demo (not production or consensus code)",
+        "BQRP historical v1 non-normative toy prototype demo "
+        "(not production or consensus code; v2 core is direct anchors only)",
         f"commitment_id: {commitment.commitment_id}",
         f"merkle_root:   {tree.root}",
         f"proof_valid:   {verify_merkle_proof(commitment.commitment_id, proof, tree.root)}",
         f"selected:      {selection.selected.commitment_id if selection.selected else None}",
         f"claim_payout:  {claim.payout_sats} sats (fee {claim.fee_sats} sats)",
         f"nullifier:     {claim.nullifier}",
-        f"frozen:        {ledger.total_frozen_sats} sats",
+        f"dormant_v1_toy_frozen: {ledger.total_frozen_sats} sats "
+        "(v2 T5: legacy spend frozen, later qualifying proof may claim, "
+        "never reallocated)",
         f"replayed:      {', '.join(report.replayed_txids)}",
         f"excluded:      {', '.join(report.excluded_txids)}",
     ]

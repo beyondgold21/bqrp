@@ -8,14 +8,21 @@ from bqrp.registry import (
     DEFAULT_CHALLENGE_BLOCKS,
     DEFAULT_MATURITY_BLOCKS,
     IneligibilityReason,
-    RegistryRecord,
     claim_finalization_height,
     is_within_challenge_window,
     resolve_claim_challenge,
     select_commitment,
 )
+from bqrp.registry import RegistryRecord as _RegistryRecord
 from bqrp.types import OutPoint
 from bqrp.vectors import BITCOIN_GENESIS_HASH
+
+
+# Synthetic anchor metadata for these bookkeeping-only fixtures.
+def RegistryRecord(commitment_value, *args, **kwargs):
+    kwargs.setdefault("anchor_txid", commitment_value.commitment_id)
+    return _RegistryRecord(commitment_value, *args, **kwargs)
+
 
 IDS = [f"{index:064x}" for index in range(1, 10)]
 
@@ -102,7 +109,7 @@ class RegistryTests(unittest.TestCase):
     def test_same_height_tie_break_is_deterministic(self):
         first = valid_record(commitment("22" * 32), 900_000)
         second = valid_record(commitment("33" * 32), 900_000)
-        expected = min([first, second], key=lambda item: item.commitment_id)
+        expected = min([first, second], key=lambda item: item.anchor_txid)
         self.assertIs(self.select([second, first]).selected, expected)
         self.assertIs(self.select([first, second]).selected, expected)
 

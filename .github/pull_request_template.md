@@ -14,8 +14,8 @@ Related issue: #
 
 ## Design-review checklist (draft changes)
 
-- [ ] Prior art cited with primary links, authors, and dates (BIP-260,
-      BIP-261, PACTs, BQP, ES8, Waystone, Hourglass / rate-limit
+- [ ] Prior art cited with primary links, authors, and dates (BIP-360,
+      BIP-361, PACTs, BQP, ES8, Waystone, Hourglass / rate-limit
       proposals, BitMEX canary, or other relevant work), with the delta
       from existing proposals explained and novelty claims narrowed
 - [ ] Threat model stated (Q1/Q2/Q3 attacker capability, secret vs public
@@ -23,8 +23,11 @@ Related issue: #
 - [ ] Provisional parameters marked as provisional, with trade-offs
 - [ ] No overstated claims: drafts remain unnumbered research proposals;
       "lossless" means balance-preserving before fees and costs, only for
-      qualifying owners; unprovable exposed coins remain frozen, not
-      reallocated; no soft-fork compatibility is claimed unless proven
+      qualifying owners; coins with no qualifying proof presented are
+      dormant (T5: legacy spend frozen, a later qualifying proof may
+      claim, never reallocated); v2 core is direct anchors only, with
+      batching as future research and no standalone legacy-key
+      revocation; no soft-fork compatibility is claimed unless proven
 - [ ] Quantitative claims cite a dated source
 
 ## Code checklist (prototype changes)

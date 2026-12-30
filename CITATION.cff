@@ -13,8 +13,9 @@ abstract: >-
   and selective theft excision with legitimate-transaction replay
   (Continuity). "Lossless" means balance-preserving before fees and
   costs, and only for qualifying owners who can present proof a quantum
-  attacker cannot forge; unprovable exposed coins are frozen, never
-  reallocated. This is an unreleased research draft (pre-0.1.0); no
+  attacker cannot forge; exposed coins with no qualifying proof
+  presented are dormant (legacy spend frozen, a later qualifying proof
+  may claim, never reallocated). This is an unreleased research draft (pre-0.1.0); no
   version has been published yet.
 type: software
 authors:

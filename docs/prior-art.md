@@ -121,7 +121,8 @@ revelation of the control proof.
 BQRP's proposed differences are matters of scope and integration:
 
 - explicit binding to a post-quantum destination policy;
-- batch registration for custodians and wallet providers;
+- batch registration for custodians and wallet providers (future
+  research only; the v2 core admits direct anchors only);
 - maturity and priority rules for competing commitments;
 - integration with T2 seed proofs, T3 commit-and-reveal, and T4 attestations;
 - emergency snapshot semantics; and
@@ -258,8 +259,10 @@ escrow or challenge process. Priority is based on evidence consensus can check.
 ES8 and BQRP share the principle that evidence quality should determine
 settlement rights. They differ in default outcome:
 
-- BQRP Rescue freezes exposed legacy spends and requires a qualifying claim;
-  unprovable coins remain frozen.
+- BQRP Rescue freezes exposed legacy spends and requires a qualifying
+  claim; coins with no qualifying proof presented are dormant (T5:
+  legacy spend frozen, a later qualifying proof may claim, never
+  reallocated).
 - ES8 avoids a blanket freeze and uses escrow/challenge settlement, accepting
   that an undefended coin may eventually settle to whoever can sign for it,
   potentially an attacker.
@@ -327,9 +330,10 @@ and shrink to whatever integration value remains — possibly none.
 
 Shield is the module most directly threatened by simpler prior art, and the
 honest default is that PACTs win unless Shield's extra binding earns its
-complexity. PACTs need no on-chain action, no fee, and no public registry;
-Shield needs publicly enumerable anchors, batch data availability, anchor
-indexing, and a challenge window. Shield should defer to PACTs — meaning
+complexity. PACTs need no direct user on-chain transaction or public address registry; their timestamp service still anchors into the chain;
+Shield's v2 core needs publicly enumerable direct anchors, anchor
+indexing, and a challenge window (batch data availability would be an
+additional burden only for future batch research, which v2 excludes). Shield should defer to PACTs — meaning
 BQRP accepts a PACT as T1 evidence inside the claim framework and drops its
 own registry format — if reviewers find that:
 
@@ -347,8 +351,9 @@ own registry format — if reviewers find that:
   auditability (enumerable anchors, public priority).
 
 Conversely, Shield retains a reason to exist only if destination binding
-before the break, custodian batching with public inclusion, or
-earliest-valid priority over enumerable anchors solves a problem PACTs
+before the break, future custodian batching with public inclusion (not
+v2 core), or earliest-valid priority over enumerable direct anchors
+solves a problem PACTs
 demonstrably leave open. "Already drafted" is not such a reason. Running
 two competing commitment registries would burden users and split readiness;
 that outcome should be treated as a failure of this proposal, not a
@@ -380,8 +385,7 @@ is met:
 - **Drop Rescue's freeze** if an orderly BIP-361-style migration completes
   in time, if rate-limiting or ES8-style settlement is judged preferable on
   property-rights and complexity grounds, or if no legitimate
-  trigger/activation process can be specified. Snapshot claims without a
-  freeze, or no Rescue at all, are acceptable outcomes.
+  trigger/activation process can be specified. An alternative using current-output rescue paths or no Rescue at all is acceptable; historical snapshot claims are not core.
 - **Drop Continuity** if no decisive-evidence standard, grading process,
   appeal mechanism, and loss-allocation rule can meet an acceptable
   fairness bar. This is the expected outcome unless reviewers affirmatively

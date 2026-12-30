@@ -24,6 +24,7 @@ class IneligibilityReason(StrEnum):
     WRONG_CHAIN = "wrong_chain"
     WRONG_OUTPOINT = "wrong_outpoint"
     INVALID_CONTROL_PROOF = "invalid_control_proof"
+    MISSING_ANCHOR_LOCATION = "missing_anchor_location"
     ANCHORED_AFTER_CUTOFF = "anchored_after_cutoff"
     NOT_MATURE_BEFORE_CUTOFF = "not_mature_before_cutoff"
     IMMATURE = "immature"
@@ -49,6 +50,8 @@ class RegistryRecord:
     control_proof_valid: bool = False
     anchor_txid: str | None = None
     submitted_height: int | None = None
+    anchor_position: int = 0
+    leaf_index: int = 0
 
     def __post_init__(self) -> None:
         if not isinstance(self.commitment, Commitment):
@@ -60,6 +63,10 @@ class RegistryRecord:
             object.__setattr__(
                 self, "anchor_txid", validate_hash_hex(self.anchor_txid, "anchor_txid")
             )
+        for name in ("anchor_position", "leaf_index"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < 2**32:
+                raise ValidationError(f"{name} must be a u32")
         if self.submitted_height is not None:
             validate_height(self.submitted_height, "submitted_height")
 
@@ -169,6 +176,8 @@ def evaluate_record(
         reasons.append(IneligibilityReason.WRONG_CHAIN)
     if commitment.outpoint != outpoint:
         reasons.append(IneligibilityReason.WRONG_OUTPOINT)
+    if record.anchor_txid is None:
+        reasons.append(IneligibilityReason.MISSING_ANCHOR_LOCATION)
     if not record.control_proof_valid:
         reasons.append(IneligibilityReason.INVALID_CONTROL_PROOF)
     if record.anchored_height > cutoff_height:
@@ -191,7 +200,17 @@ def _earliest_valid(evaluations: tuple[RecordEvaluation, ...]) -> RegistryRecord
     eligible = [item.record for item in evaluations if item.eligible]
     if not eligible:
         return None
-    return min(eligible, key=lambda item: (item.anchored_height, item.commitment_id))
+    locations: dict[tuple[int, str, int, int], str] = {}
+    def order(item: RegistryRecord) -> tuple[int, str, int, int]:
+        if item.anchor_txid is None:
+            raise ValidationError("missing anchor txid")
+        return (item.anchored_height, item.anchor_txid, item.anchor_position, item.leaf_index)
+    for item in eligible:
+        location = order(item)
+        previous = locations.setdefault(location, item.commitment_id)
+        if previous != item.commitment_id:
+            raise ValidationError("conflicting openings at one anchor location")
+    return min(eligible, key=order)
 
 
 def select_commitment(
@@ -208,8 +227,8 @@ def select_commitment(
     "Earliest valid wins": records without a verified control proof are
     skipped even when anchored first, so griefing anchors cannot block the
     legitimate owner. Later valid commitments cannot override an earlier
-    valid matured one. Ties at the same anchor height are broken by
-    commitment ID so every implementation reaches the same result.
+    valid matured one. Ties use display-order anchor txid, output position and leaf index.
+    Anchor location is required even in synthetic fixtures.
     """
 
     evaluations = tuple(

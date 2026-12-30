@@ -14,6 +14,18 @@ counterexample, a simpler design that achieves the same property, or a
 demonstration that a module should be dropped are all successful
 review outcomes.
 
+## Narrow v2 scope
+
+Read [review profile v2](review-profile-v2.md) and [state machine](state-machine.md)
+first. Direct anchors only (batching is roadmap/future research); no
+standalone legacy-key revocation, because a secretly derived legacy key
+cannot authenticate revoking the owner's commitment; no core historical
+replay, no core T3/T4. T5 is dormant: legacy spend frozen, a later
+qualifying proof may claim, never reallocated. The activation
+partition and candidate verification outcomes in the model are synthetic.
+The 14 unverified security and comparative claims below remain open;
+batch, T3/T4 and Continuity are deferred research, not core deployment paths.
+
 ## 1. Reproduction steps
 
 Requirements: Python 3.11 or newer and `make`. No third-party Python
@@ -91,10 +103,11 @@ cryptographic verification, so no test result upgrades any item here.
   script class. Control-proof profiles per script class (P2PK,
   multisig threshold, timelocked, complex/custodial) are unspecified,
   and message-signing authority is not always spending authority.
-- **Earliest-valid priority on a real chain.** That anchors can be
-  enumerated completely, batch leaf data availability can be enforced,
-  and priority survives reorgs, censorship, and fee pressure within
-  the challenge window.
+- **Earliest-valid priority on a real chain.** That direct anchors can
+  be enumerated completely and priority survives reorgs, censorship,
+  and fee pressure within the challenge window. (Batch leaf data
+  availability is a future-research question; batches are ineligible in
+  the v2 core.)
 - **T2 seed proofs.** That a practical, post-quantum-secure
   zero-knowledge statement proves seed knowledge without leaking seed
   material, at acceptable proving cost, for real wallet derivation
@@ -129,7 +142,8 @@ cryptographic verification, so no test result upgrades any item here.
   are not specified here.
 - **Privacy.** That registration and claiming do not leak which coins
   were registered, link legacy outpoints to post-quantum destinations
-  unacceptably, or let batch operators profile customers.
+  unacceptably, or (for future batch research) let batch operators
+  profile customers.
 - **Validation cost and DoS bounds.** That anchor enumeration,
   provisional-claim state, large post-quantum signatures, and proof
   verification can be bounded under adversarial load, and that small
@@ -151,7 +165,8 @@ limited time should pick one module and state that scope.
 
 - Can a junk or griefing commitment block, delay, or outrank a
   legitimate claim under the earliest-valid and challenge-window
-  rules, including via batch roots with withheld leaf data?
+  rules? (Batch roots are ineligible in the v2 core; is that exclusion
+  actually enforced everywhere, including historical v1 paths?)
 - Is the maturity period (provisionally 4,320 blocks) and challenge
   window (provisionally 2,016 blocks from claim recording) workable
   under reorgs, censorship, and registration volume? What breaks
@@ -171,16 +186,17 @@ limited time should pick one module and state that scope.
 - How should `H_snap` be selected if theft began secretly, and what
   distributional consequences follow from each candidate rule?
 - Is there a T2 statement and proof system that is practical for real
-  HD wallets, including batching, hardware constraints, and seed
-  handling during proving?
+  HD wallets, including future proof aggregation, hardware constraints,
+  and seed handling during proving?
 - Under what measured attacker speed must T3 be disabled, and who
   decides, on what evidence?
 - Can T4 be bounded in consensus rules, or does it inevitably become
   discretionary assignment? What liability proof should customers be
   able to verify?
-- Should T5 coins remain frozen forever? Is there any legitimate
-  process for revisiting that, and does the absence of a T1/T2 claim
-  deadline create unacceptable state growth?
+- Can dormant (T5) rights — legacy spend frozen, a later qualifying
+  proof may claim, never reallocated — with no presentation deadline
+  remain practically claimable, and how should state growth and eventual
+  finalization be handled?
 
 ### Continuity (appendix)
 

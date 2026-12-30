@@ -39,8 +39,9 @@ Please read this document before opening an issue or pull request.
    the *Prior art* template when you are mainly contributing a reference.
    "We were unaware of X" is a documentation bug; help us fix it.
 3. **Separate mechanism from policy.** Cryptographic feasibility ("can an
-   attacker forge this proof?") and social policy ("should unprovable coins
-   stay frozen forever?") are different questions. Label which one you are
+   attacker forge this proof?") and social policy ("should dormant (T5)
+   coins — legacy spend frozen, later qualifying proof may claim, never
+   reallocated — stay claimable indefinitely?") are different questions. Label which one you are
    arguing.
 4. **Mark provisional parameters.** Heights, maturities, signature choices,
    and proof-system parameters in these drafts are placeholders for
@@ -58,7 +59,9 @@ This repository is a technical venue, not a marketing channel.
   endorsed by Bitcoin developers, or ready for deployment. In BQRP,
   "lossless" means balance-preserving before fees and costs, and only for
   qualifying owners who can present proof a quantum attacker cannot
-  forge; unprovable exposed coins are proposed to remain frozen.
+  forge; exposed coins with no qualifying proof presented are proposed
+  to remain dormant (T5: legacy spend frozen, a later qualifying proof
+  may claim, never reallocated).
 - Do not use issues or PRs to promote tokens, products, or services.
 - Quantitative claims (exposed supply, qubit estimates, proof sizes,
   migration timelines) must cite a primary or clearly identified secondary

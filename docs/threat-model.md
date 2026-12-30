@@ -3,6 +3,16 @@
 Status: research draft for public review. This document describes assumptions
 and residual risks; it is not a security proof.
 
+**Scope update.** The narrow v2 review profile in [state-machine.md](state-machine.md)
+uses activation-parent partition, fixed competition, direct anchors only,
+no standalone legacy-key revocation (a secretly derived legacy key
+cannot authenticate revoking the owner's commitment), and dormant T5
+rights (legacy spend frozen; a later qualifying proof may claim; never
+reallocated). Historical snapshot
+reconstruction, off-chain batches, T3 and T4 are deferred research.
+Threat scenarios below that involve those mechanisms describe research
+alternatives, not currently eligible core paths.
+
 ## 1. Purpose
 
 BQRP addresses a specific failure: a cryptographically relevant quantum
@@ -25,8 +35,10 @@ cryptography, that dependency is stated explicitly.
 - the ability of users to reject a chain or rule set they consider illegitimate.
 
 BQRP cannot protect every asset simultaneously in every scenario. In
-particular, protecting unprovable exposed coins from theft may require freezing
-them, which conflicts with unrestricted spendability.
+particular, protecting exposed coins with no qualifying proof from theft
+may require freezing their legacy spend (dormant T5), which conflicts
+with unrestricted spendability even though a later qualifying proof may
+claim and the coins are never reallocated.
 
 ## 3. Adversaries
 
@@ -49,7 +61,8 @@ claims.
 
 ### 3.4 Malicious or negligent custodian
 
-Registers incorrect commitments, omits customers from a batch, claims customer
+Registers incorrect commitments, omits customers from a future batch
+(batching is research only, not v2 core), claims customer
 funds, becomes insolvent, or uses emergency procedures to conceal losses.
 
 ### 3.5 Malicious miner or relayer
@@ -94,7 +107,7 @@ rules should not assume a clean transition from “safe” to “broken.”
 | Hash functions retain sufficient preimage resistance | Commitments, Merkle proofs, and hash-based signatures may fail |
 | At least one approved post-quantum signature family remains secure | Claim destinations may become spendable by attackers |
 | Shield commitments (with valid control proofs) were anchored before attacker capability or cutoff | Attacker may register stolen coins as their own |
-| Anchor enumeration and batch leaf data remain available | Earliest-valid priority cannot be verified; affected commitments are ineligible |
+| Direct-anchor enumeration remains available (batch leaf data would matter only for future batch research) | Earliest-valid priority cannot be verified; affected commitments are ineligible |
 | Seed knowledge remains secret | T2 proof may be produced by a thief |
 | Snapshot height precedes material theft | Stolen balances may be treated as legitimate |
 | Enough economic nodes adopt compatible emergency rules | Chain split, replay confusion, and market fragmentation |
@@ -120,7 +133,9 @@ proceeds before the community recognizes a break.
 - the Appendix A Continuity research note (specification §10; not part
   of the core proposal, canary-grade evidence only, everything else
   replayed as legitimate by default); and
-- freezing unprovable exposed coins instead of accepting legacy signatures.
+- freezing the legacy spend of dormant (T5) exposed coins instead of
+  accepting legacy signatures, while keeping them claimable by a later
+  qualifying proof and never reallocating them.
 
 **Residual risk.** The first theft may never be identified. A snapshot that is
 too late validates theft; a snapshot that is too early disrupts legitimate
@@ -142,8 +157,8 @@ creates Shield commitments for target coins before public cutoff.
   recording, distinct from the anchor data-availability window);
 - junk/griefing commitments without a valid control proof are ineligible and
   cannot block or front-run a legitimate registration;
-- anchors must be publicly enumerable, and batch roots without published
-  leaf data are ineligible, so priority claims can be audited;
+- anchors must be direct and publicly enumerable (batch roots are
+  ineligible in the v2 core), so priority claims can be audited;
 - cutoff should precede public emergency activation; and
 - canaries may reveal capability earlier.
 
@@ -194,7 +209,8 @@ logs, backups, or malicious software.
 - public statement and circuit review;
 - independent implementations and test vectors;
 - local proving where feasible;
-- batching to reduce repeated seed exposure; and
+- future proof-aggregation research to reduce repeated seed exposure
+  (not v2 core anchor batching); and
 - strict separation between seed handling and network submission.
 
 **Residual risk.** Complex proof systems have a large implementation attack
@@ -224,7 +240,8 @@ punish disfavored holders.
 **Mitigations.**
 
 - rules apply by output class and evidence, not identity;
-- no reallocation of frozen coins;
+- no reallocation of dormant (T5) coins, which remain claimable by a
+  later qualifying proof;
 - emergency powers expire or require renewed public justification;
 - T4 is limited to identifiable custodial coins; and
 - users can reject the adopting chain.
@@ -232,17 +249,22 @@ punish disfavored holders.
 **Residual risk.** Consensus rules cannot prevent social or political pressure.
 The precedent of freezing may matter even if the first use is justified.
 
-### 6.8 Custodian batch fraud
+### 6.8 Custodian batch fraud (future research only; not v2 core)
+
+Batching is excluded from the v2 core, which admits direct anchors
+only. This scenario is retained so a future batch proposal cannot
+ignore it.
 
 **Attack.** A custodian anchors a Merkle root that omits customers, substitutes
 destinations, or later claims pooled funds for itself.
 
 **Mitigations.**
 
-- batch leaf data must be published by the Clock 1 deadline (within
-  2,016 blocks after the anchor height, specification §8.4) or the root
-  is ineligible and loses priority; late publication does not cure
-  withholding, and customers may fall back to individual anchors;
+- any future batch rules would need leaf data published by an objective
+  deadline (Clock 1, 2,016 blocks after the anchor height, specification
+  §8.4, is a provisional research parameter) or the root would be
+  ineligible and lose priority; late publication would not cure
+  withholding, and customers would need a direct-anchor fallback;
 - customers receive inclusion proofs at registration time;
 - batch roots and liability commitments are public;
 - claim destinations are bound in customer commitments;
@@ -254,16 +276,17 @@ custodian. Insolvency and legal process are outside consensus.
 
 ### 6.9 Privacy correlation
 
-**Attack.** Registration timing, batch membership, claim openings, fee sources,
-or network metadata link a holder to specific UTXOs.
+**Attack.** Registration timing, future batch membership, claim
+openings, fee sources, or network metadata link a holder to specific
+UTXOs.
 
 **Mitigations.**
 
 - salted commitments;
-- batched anchors;
+- batched anchors (future research only; not a v2 core mitigation);
 - zero-knowledge openings where feasible;
 - fee sponsorship separation;
-- wallet warnings about linked batch claims; and
+- wallet warnings about linked claims if future batches are adopted; and
 - no public registry of addresses.
 
 **Residual risk.** Claim payment itself creates a public link between snapshot
@@ -279,7 +302,7 @@ expensive claim transactions.
 - validation-cost accounting;
 - proof and witness size limits;
 - per-block verification budgets;
-- batch verification;
+- batch verification of proofs (distinct from anchor batching);
 - mempool admission policies; and
 - worst-case block testing.
 
@@ -382,7 +405,8 @@ Appendix A Continuity research note, if ever pursued separately, would
 excise only canary-grade evidenced theft while replaying everything
 else as legitimate by default; it makes no claim to identify general
 quantum theft and is not part of the core proposal.) Losses
-concentrate in unprovable exposed coins and in theft that cannot be
+concentrate in dormant (T5) exposed coins with no qualifying proof
+presented and in theft that cannot be
 decisively evidenced.
 
 ### 7.3 Secret breakthrough and delayed detection
@@ -443,7 +467,8 @@ Reviewers are asked to identify:
 
 1. the cheapest attack against each claim tier;
 2. any path by which a legacy private key alone becomes sufficient;
-3. privacy leaks in registration, batching, or claiming;
+3. privacy leaks in registration or claiming (and in batching, if it
+   is ever proposed as future research);
 4. validation-cost attacks and worst-case block construction;
 5. false-trigger and governance-capture paths;
 6. snapshot and replay rules that create duplicate value;

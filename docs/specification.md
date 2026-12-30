@@ -69,8 +69,10 @@ committed output (for example a BIP-322 full proof or a script-specific
 equivalent), whose hash is inside the commitment and which is revealed at
 claim time.
 
-**Anchor** — the publicly enumerable on-chain record of a commitment or batch
-root, referenced by any claim that relies on it.
+**Anchor** — in the v2 core, the publicly enumerable on-chain record of a
+single commitment (a direct anchor), referenced by any claim that relies
+on it. Batch Merkle roots appeared in the historical v1 prototype and
+remain future research only; they are not v2 core anchors.
 
 **Snapshot height (`H_snap`)** — the block height whose UTXO set defines the
 initial claimable state in Rescue.
@@ -112,9 +114,10 @@ and neither implies adoption of the Appendix A Continuity research note
 
 ### 3.3 No reallocation and no replacement supply
 
-Unclaimed or unprovable coins remain in the ledger as frozen or unspendable
-value. BQRP does not authorize redistribution, auction, confiscation for public
-spending, or compensating issuance.
+A coin with no qualifying proof presented is dormant (T5): its legacy
+spend is frozen, a later qualifying proof may still claim it, and it is
+never reallocated. BQRP does not authorize redistribution, auction,
+confiscation for public spending, or compensating issuance.
 
 ### 3.4 Destination binding
 
@@ -199,7 +202,7 @@ Ticker assignment and market recognition are outside the protocol.
 
 | Class | Description | Preferred path |
 | --- | --- | --- |
-| **A** | Public key exposed before the emergency | Shield T1 or seed-proof T2; otherwise T5 |
+| **A** | Public key exposed before the emergency | Shield T1 or seed-proof T2; otherwise dormant T5 (legacy spend frozen; later qualifying proof may claim; never reallocated) |
 | **B** | Public key not exposed before the emergency | Direct migration, T1, T2, or commit-and-reveal T3 |
 | **C** | Multisig or script policy with an unbroken authorization path | Spend or claim through the unbroken path, subject to script rules |
 | **D** | Already in a post-quantum or hybrid output | Normal spend under the new policy |
@@ -308,45 +311,23 @@ recognize.
 
 ### 8.2 Commitment contents
 
-A Shield commitment **MUST be control-bound**. Its fields are:
+The narrowed review profile uses **v2** control-bound commitments. Historical
+v1 bytes and test vectors remain frozen as prototype fixtures only; they
+lack the explicit script hash in the signed control message and are not
+eligible in this profile. No format is consensus-ready.
 
-```text
-commitment = TaggedHash("BQRP/commitment/v1",
-  length_prefixed(chain_id) ||
-  length_prefixed(outpoint) ||
-  length_prefixed(amount) ||
-  length_prefixed(pq_destination_descriptor_hash) ||
-  length_prefixed(control_proof_hash) ||
-  length_prefixed(expiry_height) ||
-  length_prefixed(salt))
-```
+For the exact ordered length-prefixed fields, tags and widths see
+[Review profile encodings](review-profile-v2.md). The control message binds
+chain/genesis, transaction id, output index, amount, SHA-256 of scriptPubKey,
+PQ destination descriptor hash, expiry and salt. The commitment binds the
+control-message digest and separately tagged hash of the proof bytes.
+At claim time the verifier opens and verifies both against the actual
+snapshot coin, including its script and amount. The digest is not a
+signature and the prototype does not verify the actual proof.
 
-Every field is length-prefixed under the tagged hash `BQRP/commitment/v1`.
-The exact serialization is defined by the reference implementation and its
-test vectors and remains **provisional**; it is not a frozen consensus
-encoding. The repository prototype is a non-normative state-machine toy (see
-§16).
-
-Field roles:
-
-- `chain_id` binds the network/genesis identity. It does **not** by itself
-  prevent cross-fork replay after a split; claims re-bind to the snapshot
-  root and activation/fork identifier at claim time (§9.4).
-- `outpoint` and `amount` prevent substitution of a different coin.
-- `pq_destination_descriptor_hash` commits to the post-quantum destination
-  descriptor and prevents redirection.
-- `control_proof_hash` is the hash of the control proof (§8.3); without it a
-  commitment is ineligible.
-- `expiry_height` supports renewal and algorithm migration. It bounds
-  reliance, not claim presentation: if the emergency cutoff/snapshot
-  height is at or before `expiry_height`, the T1 claim has no deadline;
-  if expiry passes before any cutoff, the commitment lapses and must be
-  renewed (§9.6).
-- `salt` is high-entropy and prevents dictionary attacks against known
-  addresses.
-
-One commitment binds one outpoint. Batching (§8.4) is how registration cost
-is amortized; multi-outpoint commitments are not part of this draft.
+Expiry bounds reliance: `H_cutoff <= expiry_height` is required. A qualifying
+unfinalized right has no presentation deadline; late evidence cannot
+displace a finalized right. One commitment binds one outpoint.
 
 ### 8.3 Proof of control (required)
 
@@ -369,7 +350,7 @@ cannot fabricate for a coin they did not control pre-break.
 
 Consequences:
 
-- The **earliest valid control-bound commitment wins**. “Valid” means the
+- The **earliest valid timely presented control-bound commitment wins**. “Valid” means the
   revealed control proof verifies for that outpoint, script, and bound
   message.
 - Junk or griefing commitments — anyone can hash arbitrary data naming
@@ -392,117 +373,54 @@ rely on Shield and must use another tier or remain unclaimable.
 
 ### 8.4 Anchoring, enumerability, and data availability
 
-Earliest-valid priority is only meaningful if anchors can be enumerated and
-ordered by any verifier. Therefore:
+The initial review profile admits direct, publicly enumerable anchors only.
+The anchor reference must identify a validated on-chain output containing the
+commitment identifier. No off-chain operator assertion, missing batch,
+or Merkle root without objectively available leaf data is eligible.
+The precise anchor wire encoding and chain inclusion verification remain
+open; the v2 model takes explicit synthetic direct-anchor metadata.
 
-- Anchors **MUST be publicly enumerable**: either a standard OP_RETURN output
-  carrying a fixed BQRP magic and the commitment (or batch root), or a batch
-  root anchored the same way.
-- A batch root is eligible only under a **data-availability requirement**: the
-  full leaf set (or a verifiable equivalent) must be published so any auditor
-  can enumerate the commitments it contains. **Batch roots without available
-  leaf data are ineligible**, however early they were anchored.
-- The batch operator **MUST publish the leaf data by a deadline**: the
-  complete, ordered leaf set — sufficient for any third party to
-  recompute the anchored root and derive every inclusion path — must be
-  publicly retrievable no later than the close of the Clock 1 anchor
-  data-availability window, i.e. within **2,016 blocks after the anchor
-  height** (§8.5). Publication after that deadline does not cure the
-  failure retroactively: the batch is ineligible and its leaves acquire
-  no priority from that anchor, however early it was anchored.
-  Operators SHOULD publish at or before anchoring, and MUST give each
-  registrant their inclusion proof and enough leaf data to verify
-  inclusion and to re-publish or fall back (below) without the
-  operator's further cooperation.
-- Leaf data must remain retrievable, or archived by independent
-  parties, at least until the commitments it contains can no longer be
-  relied upon. A batch whose data was published on time but later
-  becomes unobtainable, with no archived copy, cannot be audited and
-  its claims cannot be verified; who archives batch data, and how
-  availability is challenged and evidenced, remain open (§15).
-- **Fallback individual anchor path.** A holder whose batch operator
-  withholds leaf data, or whose batch misses the publication deadline,
-  MAY anchor the same commitment individually. The individual anchor
-  has its own anchor height: maturity and priority run from that later
-  height, not from the failed batch anchor, and the commitment must
-  still mature before `H_cutoff` to qualify. The fallback therefore
-  protects against operator failure only if exercised early enough;
-  wallets SHOULD monitor batch publication and warn holders while
-  re-anchoring can still mature.
-- Every T1 claim **MUST include its anchor reference** (anchor transaction
-  and position, plus Merkle inclusion proof for batched commitments).
-- Private timestamping that cannot be enumerated from public chain data does
-  not establish priority under this draft.
-
-Priority (§8.5) is therefore **earliest valid control-bound commitment
-with publicly available data**: an anchored commitment whose leaf data
-was withheld past the Clock 1 deadline never held priority, and a later
-valid commitment with available data is not blocked by it.
-
-Enumerating anchors, retaining batch leaf data, and tracking provisional
-claims (§8.5) impose real indexing and state burden on nodes, explorers, and
-auditors. That burden must be measured and bounded before standardization; it
-is not assumed away. See §12 for the associated denial-of-service vectors.
+Batching remains a roadmap/future research path, not a core claim path:
+v2 core is direct anchors only.
+Clock 1 (2,016 blocks from anchor) is retained as a provisional design
+parameter for any future batch rules; saying data was publicly retrievable
+does not prove it. An on-chain publication rule or independently verifiable
+data-availability mechanism is required before adding batches. The
+initial profile has no batch state or dependency on an archiver.
+See §12 for costs and DoS risks.
 
 ### 8.5 Maturity, priority, and challenge window
 
-A commitment qualifies only if anchored before `H_cutoff` and matured
-(provisionally 4,320 blocks). Maturity reduces the value of commitments
-created by a secretly capable attacker shortly before public detection, but
-cannot eliminate that risk.
+A direct anchor must mature before cutoff (provisionally 4,320 blocks):
+`anchor_height + maturity <= H_cutoff <= expiry_height`.
+This mitigates late registrations but cannot exclude a secret attacker
+who was capable earlier than the cutoff. An invalid opening has no rights.
 
-Priority is **earliest valid control-bound commitment with publicly
-available data**, not earliest anchor: an earlier anchor whose revealed
-control proof is invalid, or whose batch leaf data was not published by
-the Clock 1 deadline (§8.4), does not block a later valid commitment.
-A withheld batch loses priority entirely; late publication does not
-restore it.
+Priority is earliest qualifying T1 **presented within the competition
+window**, not proven globally earliest. A hidden earlier opening cannot be
+shown absent. The first valid candidate opens Clock 2, `[h, h + W)`,
+with provisional W = 2,016 blocks. Successful challenges replace the
+provisional winner but do not renew the window. Invalid or duplicate
+presentations do not delay finalization. The finalization block excludes
+new presentations for that right. Clock 1 for future batches is separate
+and not used in the initial direct-anchor profile. Neither parameter
+has been validated as safe.
 
-Two distinct 2,016-block clocks must not be conflated. **Clock 1, the
-anchor data-availability window**, starts at the anchor height: batch
-leaf data must be public and anchor well-formedness challengeable within
-it. **Clock 2, the claim challenge window**, starts only when a T1 claim
-is recorded. Because validity is only revealed at claim time, T1 claims
-are **provisional during the claim challenge window (provisionally 2,016
-blocks)** after the claim is recorded. During the window, presentation of an earlier valid
-control-bound commitment for the same outpoint supersedes the provisional
-claim. The claim finalizes only after the window closes with no superseding
-valid commitment. Challenge handling, claim-state storage during the window,
-and interaction with fees and reorgs are part of the indexing/state burden in
-§8.4 and remain to be specified precisely.
+### 8.6 Renewal, transfer, and absence of revocation
 
-### 8.6 Renewal, revocation, and transfer
-
-Open design questions include:
-
-- how a holder rotates to a stronger post-quantum destination;
-- how a commitment is revoked after a normal spend;
-- whether recovery rights can be transferred without moving the coin;
-- how inheritance and corporate succession are handled;
-- how custodians prove that customer commitments were included in a batch; and
-- what happens if the salt or recovery artifact is lost.
-
-A normal spend of the committed outpoint should invalidate the commitment for
-that outpoint. Recovery artifacts should be backed up with the same care as
-wallet seeds, but must not require revealing the seed to a registration
-service.
-
-The competition rules in §9.7 fix the following boundaries, within which
-the questions above must be answered:
-
-- A commitment may be **superseded, renewed, or revoked only before
-  `H_cutoff`**, by an anchored, control-bound record referencing the
-  commitment it replaces. **No revocation is recognized after the
-  snapshot** (or after `H_cutoff`, whichever the activating rules make
-  decisive): after a break, a revocation signed with a legacy key is
-  indistinguishable from an attacker's attempt to cancel the owner's
-  registration.
-- A **destination change is a new commitment**. It does not amend the
-  old one, and without a valid pre-cutoff revocation of the old
-  commitment, the old commitment retains its priority under
-  earliest-valid precedence (§8.5).
-- Renewal is likewise a new commitment with a later `expiry_height`; it
-  does not extend the original commitment's expiry or priority.
+No standalone legacy-key revocation or supersession is recognized in the
+core, before or after public detection. Rationale: a secret
+key-derivation break may already have given an attacker the legacy key,
+so that key cannot authenticate revoking or superseding the legitimate
+owner's commitment. The narrowed profile therefore has no independent
+revocation operation at all; higher-ranked timely evidence prevailing in
+a claim competition (§9.7) is not revocation.
+A new commitment does not invalidate an older qualifying opening. Spending
+the UTXO under ordinary rules before activation removes it from the
+activation-parent inventory; the new outpoint may be registered independently.
+This is not a guarantee if the legacy key was already compromised.
+Independent PQ-authorized rotation, backup, inheritance, transfer and
+algorithm replacement remain open and must not be simulated as secure.
 
 ## 9. Rescue: emergency freeze and snapshot claims
 
@@ -521,40 +439,31 @@ and evidence sources should be evaluated.
 
 ### 9.2 Emergency freeze
 
-At `H_act`, nodes adopting Rescue would reject legacy-only spends of Class A
-outputs. Class B outputs could be allowed to migrate only to post-quantum
-destinations, or could also be frozen if derivation is fast enough to
-front-run broadcast transactions.
-
-The freeze should be as narrow as the evidence permits. An overly broad freeze
-could trap legitimate users, break Lightning channels, and create a governance
-precedent for discretionary confiscation. An overly narrow freeze could allow
-theft to continue.
-
-Emergency software, test vectors, and activation criteria should be prepared
-and reviewed before a crisis. A rushed implementation during a panic is itself
-a security risk.
+The activation must partition the validated activation-parent UTXO inventory
+into disjoint ordinary outputs and recovery rights, as defined in
+[state-machine.md](state-machine.md). Only the assigned recovery outputs
+lose ordinary spendability; all other UTXOs retain their normal rules.
+The partition must use a reviewed deterministic script and exposure
+classification, not secret information or discretionary operator lists.
+Coinbase maturity, timelocks, multisig and Lightning/HTLC treatment must not
+be bypassed by the claim process. Any unsupported class remains a blocker
+for activation of a freeze that would affect it.
 
 ### 9.3 Snapshot selection
 
-`H_snap` should precede the earliest canary-grade evidenced theft by a safety margin that
-accounts for secret exploitation and delayed detection. Candidate anchors
-include:
+The core review profile uses `H_snap = H_act - 1` on the validated
+activating branch; cutoff must be no later than that parent height.
+No historical snapshot, rollback or transaction replay in the core.
+Already-spent coins, including undetected theft before activation, are
+not recoverable under this profile. This limitation is intentional to
+avoid creating both ordinary spendable outputs and historical claim rights
+for the same value. The separate Continuity research appendix explores
+historical reconstruction and cannot be treated as a deployed mitigation.
 
-- the block before a canary spend;
-- the block before the first transaction with decisive (canary-grade)
-  theft evidence;
-- a height selected by a pre-agreed evidence formula; or
-- a socially coordinated height if no deterministic rule is credible.
-
-The snapshot UTXO set should be serialized deterministically and committed to
-by a Merkle root or equivalent accumulator so light clients and auditors can
-verify inclusion.
-
-Snapshot selection is partly a social decision. The specification should make
-the evidence, alternatives, and distributional consequences explicit rather
-than pretend that cryptography can identify the first secret theft with
-certainty.
+The archive commitment must include validated branch identity and canonical
+UTXO metadata. A node must independently reconstruct the partition from
+validated chain data. Neither the Python archive nor an externally
+supplied root establishes consensus validity.
 
 ### 9.4 Claim transaction semantics
 
@@ -572,31 +481,29 @@ specify or prove:
 - fee payment that cannot alter the destination or amount except by an
   explicit, bounded fee rule.
 
-**Fork/domain binding.** Genesis `chain_id` alone is insufficient: competing
-chains share a genesis. Every claim, nullifier, and proof statement MUST bind
-the snapshot root and the activation/fork identifier of the adopting chain, so
-a claim valid on one fork is not replayable on another. Shield commitments
-bind network/genesis at registration and are **re-bound at claim time** by
-including the snapshot root and fork identifier in the claim/nullifier
-derivation; the pre-break control proof itself cannot contain fork data that
-did not yet exist.
+**Fork/domain binding.** Historical proof bytes do not contain a future
+fork ID. Require a separate claim-time authorization under the destination
+policy covering the complete claim context, including snapshot, activation,
+outpoint, amount, script, tier, fee and T1 anchor identity. Changing a
+nullifier or recomputing a digest is not proof of authorization. The exact
+PQ authorization and transaction sighash remain open. The prototype
+provides the v2 context digest only and compares a synthetic verifier
+result; it performs no cryptographic verification.
 
-A third party may sponsor fees by adding inputs, but sponsorship must not grant
-control over the claimed funds.
+A third party may sponsor fees only under a separately specified rule
+that cannot alter the authorized payout. Fee accounting and miner subsidy
+integration remain activation blockers.
 
 ### 9.5 Claim tiers
 
 #### T1 — Shield commitment claim
 
-The claimant reveals the commitment opening **and the control proof**, proves
-the commitment was anchored (anchor reference, §8.4) before cutoff and
-matured, and shows it binds the snapshot outpoint to the claim destination.
-The claim is provisional through the challenge window (§8.5) and finalizes
-only if no earlier valid control-bound commitment supersedes it.
-
-T1 is the preferred path for exposed-key coins because both the commitment
-and the proof of control predate the break. A commitment without a valid
-revealed control proof is not a T1 claim at all.
+The claimant reveals a v2 commitment opening, proof and authenticated
+direct anchor. Require actual script verification at the appropriate
+historical state, maturity and expiry at cutoff, and separate claim-time
+destination authorization (§9.4). The initial toy models those verifier
+outputs only. A T1 candidate competes under the fixed window in §9.7;
+earliest-valid means earliest valid timely presented candidate.
 
 #### T2 — Seed-knowledge proof
 
@@ -612,7 +519,8 @@ the legacy key was derived, without revealing the seed. The proof must bind:
 A quantum attacker who derives a leaf private key should not thereby learn the
 seed or hardened parent keys. This tier depends on a sound, post-quantum-secure
 proof system, an audited circuit or statement, and practical proving costs.
-Batching multiple outpoints from one wallet is important.
+Aggregating proofs over multiple outpoints from one wallet is an
+important future-research question; it is not part of the v2 core.
 
 **Initial scope: one verifiable HD profile only.** To keep the statement
 auditable, the initial T2 profile is limited to exactly one derivation
@@ -666,160 +574,47 @@ their entitlements.
 T4 must not be available for arbitrary personal coins. Otherwise it becomes a
 centralized assignment mechanism.
 
-#### T5 — No qualifying proof
+#### T5 — No qualifying proof presented
 
-Class A coins without T1 or T2 evidence, and other coins without an applicable
-tier, remain frozen or unspendable. They are not reallocated.
-
-This rule will be controversial, particularly for dormant and early coins. The
-alternative—accepting a legacy private key alone—would also accept the
-attacker's derived key.
+The right is dormant: its legacy spend is frozen, its satoshis remain
+accounted for, and it is never reallocated. A subsequently presented
+qualifying T1 or T2 proof may claim it by starting a competition. No
+absence-of-proof oracle exists, and dormant does not mean terminal.
 
 ### 9.6 Claim deadlines
 
-T1 and T2 evidence does not inherently expire, so this draft does not impose a
-claim deadline for those tiers. A deadline would create a confiscation-like
-event and penalize heirs or slow-moving institutions. For T1 this interacts
-with commitment `expiry_height` as follows: expiry is the last height at
-which the commitment may be relied upon. An emergency cutoff/snapshot at
-or before expiry preserves the claim right indefinitely; expiry passing
-before any cutoff lapses the commitment, and the holder must renew.
+No presentation deadline for T1 or T2 on an unfinalized recovery right.
+Expiry applies to reliance at cutoff, not presentation. There is no
+promise that late evidence can challenge a finalized competing claim.
 
-T3 is naturally time-limited by attacker capability. T4 may require operational
-deadlines under custody law or contract, but consensus should avoid unnecessary
-forfeiture rules.
+### 9.7 Claim competition and re-claim (no revocation)
 
-### 9.7 Claim competition, revocation, and re-claim
+Only T1 and T2 are supported in the narrowed core profile. T3/T4 are
+research only and cannot participate. T1 outranks T2. Among T1 candidates
+use the ordering tuple (anchor height, normalized display-order anchor
+txid, output position, leaf index [0 for direct anchors]); among T2
+use (recording height, normalized display-order claim txid, claim
+position). Conflicting records at the same exact location are invalid.
+A deterministic ordering is not a fairness or anti-grinding proof.
 
-Multiple claims can target the same snapshot outpoint: an owner may hold
-evidence under several tiers, a custodian and a customer may both claim,
-or an attacker may present weaker evidence than the owner. This section
-fixes how such competition resolves. Parameters marked provisional are
-placeholders for review, like those in §13.
+A first valid claim opens one fixed window as in §8.5. The best valid
+candidate at the end finalizes; the nullifier is consumed only then.
+A valid challenger never restarts the clock. An invalid candidate cannot
+consume a nullifier. Rejected claims do not prevent another qualifying
+candidate while a right remains unfinalized. No later claim can displace
+a finalized right on the same branch. A hidden higher-ranked proof may
+arrive too late, including under censorship: the choice of competition
+policy and safe W remains an activation blocker.
 
-#### Precedence
-
-Claims for the same outpoint rank first by tier, then within a tier by
-earliest valid claim:
-
-1. **T1** — earliest valid control-bound commitment with publicly
-   available data (§8.4–§8.5) outranks every other tier;
-2. **T2** — seed-knowledge proof under the initial profile (§9.5);
-3. **T3** — unexposed-key commit-and-reveal (non-normative /
-   experimental); and
-4. **T4** — custodian or threshold attestation (non-normative /
-   experimental).
-
-T5 is not a claim and never competes. Within a tier, the earliest
-valid claim wins, where "earliest" is measured by the tier's ordering
-key: for T1, the anchor height of the qualifying commitment; for T3,
-the height at which the destination commitment was anchored; for T2
-and T4, which have no pre-break anchor, the height at which the claim
-was recorded. An invalid claim (bad proof, unavailable batch data,
-expired commitment, wrong snapshot/fork binding) has no precedence at
-any height and blocks nothing.
-
-A claim does not finalize the moment it is recorded. It is
-**provisional** during a competition window — for T1, the Clock 2
-claim challenge window (§8.5); provisionally the same 2,016 blocks from
-recording for T2–T4, so that a higher-precedence claim can still
-surface. During the window, a higher-precedence valid claim supersedes
-a provisional claim. When the window closes, the highest-precedence
-valid claim then pending finalizes and consumes the nullifier (§9.4).
-**A finalized claim cannot be superseded**, even by a later
-higher-tier claim: exactly one claim per outpoint, snapshot, and fork
-ever finalizes (no double-finalize). A T1 claim presented after a
-competing claim has already finalized is therefore rejected; the
-absence of a T1 claim deadline (§9.6) preserves the right to claim an
-unclaimed outpoint indefinitely, not a right to displace a finalized
-claim. This tension is inherent to combining no-deadline tiers with
-finality, and the window length is a key provisional parameter.
-
-#### Deadlines by tier
-
-| Tier | Claim deadline | Status |
-| --- | --- | --- |
-| T1 | None, once the cutoff/snapshot height is at or before the commitment's `expiry_height`; a commitment that expired before any cutoff has lapsed and cannot claim | Existing semantics (§8.2, §9.6) |
-| T2 | None proposed; seed evidence does not decay | Provisional policy (§9.6) |
-| T3 | Bounded by attacker capability: commit-and-reveal must complete while derivation is slower than the process; disabled at minute-scale derivation. Any fixed height deadline is for the activating rules to set | Provisional |
-| T4 | Operational deadlines may apply under custody law or contract; consensus should avoid forfeiture deadlines | Provisional |
-| T5 | Not applicable; no claim exists | — |
-
-Deadlines bound presentation, not precedence: a claim presented after
-its tier deadline is invalid and cannot supersede a provisional claim,
-whatever its tier.
-
-#### Revocation, supersession, and renewal
-
-As fixed in §8.6: a Shield commitment may be superseded, renewed, or
-revoked only before `H_cutoff`, by an anchored, control-bound record
-referencing the commitment it replaces; no revocation is recognized
-after the snapshot; a destination change is a new commitment that does
-not amend the old one; and renewal is a new commitment with a later
-expiry that does not extend the original's expiry or priority. For
-precedence, a validly revoked commitment is treated as never having
-qualified, and the earliest remaining valid commitment with available
-data holds T1 precedence. A revocation record that is not
-control-bound, not anchored before `H_cutoff`, or not itself matured
-under the activating rules has no effect and cannot be used to cancel
-another holder's registration.
-
-#### Rejection, failed challenges, and re-claim
-
-- **Nullifier handling.** The nullifier is consumed only at
-  finalization. A provisional claim records a pending nullifier so
-  competing claims are visible as competition for the same outpoint,
-  but rejection, supersession, or expiry of a provisional claim
-  releases the pending nullifier; it does not burn the outpoint.
-- **Who may re-claim.** After a claim is rejected or superseded, any
-  claimant with qualifying evidence may claim the still-unfinalized
-  outpoint: the same owner with a corrected claim or a higher tier, or
-  a different eligible claimant. Re-presenting the identical rejected
-  or superseded claim must not restart a competition window or delay
-  finalization of a valid pending claim; implementations should
-  deduplicate by claim and commitment identity, and fee/weight rules
-  (§12) price repeated invalid submissions.
-- **Failed challenge.** If a challenge to a provisional claim is itself
-  invalid (for example, the challenger's commitment lacks a valid
-  control proof or its batch data was withheld past the Clock 1
-  deadline), the provisional claim continues toward finalization
-  undisturbed; the failed challenge consumes nothing and creates no
-  precedence for the challenger.
-- **Successful challenge.** The superseding claim becomes the
-  provisional claim and runs its own competition window. The
-  superseded claimant may re-claim only on the basis of other
-  qualifying evidence (an earlier commitment, or another tier) that
-  outranks the superseding claim under the precedence rules.
-- **No double-finalize.** Finalization checks the consumed-nullifier
-  set for the snapshot root and activation/fork identifier (§9.4).
-  Reorgs that unwind a provisional claim return the outpoint to
-  unclaimed; a reorg must not resurrect a superseded claim over a
-  finalized one. Precise reorg semantics remain a blocker (§15).
-
-#### Tie-breaking
-
-If two valid claims of the same tier share the same ordering height,
-the tie is broken deterministically: first by **earlier anchor height**
-(for T2/T4, earlier claim-recording height), then by **anchor
-transaction id in lexicographic order** (for T2/T4, the claim
-transaction id), then by anchor position within the transaction and,
-for batched commitments, leaf index. This tie-break is **provisional**:
-it is a determinism requirement, not a fairness claim, and any
-replacement must remain a pure function of public chain data.
-
-#### Summary
-
-| Situation | Outcome |
-| --- | --- |
-| Valid T1 vs. valid T2/T3/T4, all pending | T1 wins; lower tiers superseded |
-| Two valid claims, same tier | Earliest valid wins; ties by anchor height, then txid lexicographic (provisional) |
-| Invalid or data-withheld claim vs. any valid claim | Invalid claim ignored; blocks nothing |
-| Higher-tier claim during competition window | Supersedes the provisional claim |
-| Higher-tier claim after finalization | Rejected; finalized claim stands (no double-finalize) |
-| Claim rejected or superseded | Pending nullifier released; eligible re-claim permitted |
-| Challenge invalid | Provisional claim continues; challenger gains nothing |
-| Revocation after snapshot | Not recognized |
-| Destination change | New commitment; old priority stands absent valid pre-cutoff revocation |
+There is no standalone legacy-key revocation or supersession in the core
+(§8.6): because the legacy key may already be secretly derived, it
+cannot authenticate revoking an earlier commitment, and a newer
+commitment does not cancel an older qualifying one. A higher-ranked
+candidate prevailing inside the fixed competition window is competition,
+not revocation. Reorgs require undo
+and revalidation on the surviving branch, including activation reorgs.
+The synthetic model rebuilds branch state; it is not a chain implementation.
+See [state-machine.md](state-machine.md) for accounting and invariants.
 
 ## 10. Appendix A — Continuity: independent research note (not part of core proposal)
 
@@ -918,21 +713,25 @@ held hostage to it.
 
 ## 11. Privacy
 
-Shield registration should reveal as little as possible. Salted commitments and
-batched Merkle roots can hide which coins were registered, but claim-time
-openings may link a legacy outpoint to a post-quantum destination.
+Shield registration should reveal as little as possible. Salted direct
+anchors hide which coin was registered until opening; batched Merkle
+roots (historical v1 / future research only, not v2 core) could hide
+more, but claim-time openings may link a legacy outpoint to a
+post-quantum destination.
 
 Privacy goals include:
 
 - no public list of registered addresses;
 - protection against dictionary attacks using known UTXOs;
-- batching that does not let an operator profile customers;
+- if batching is ever adopted as future research, batching that does not
+  let an operator profile customers;
 - optional zero-knowledge claim openings;
 - separation between fee sponsorship and claim ownership; and
-- wallet warnings when batch claims link multiple coins.
+- wallet warnings if future batch claims would link multiple coins.
 
-Privacy must be balanced against auditability. Custodian batches and T4 claims
-require stronger public accountability than personal T1 claims.
+Privacy must be balanced against auditability. Future custodian batches
+(not v2 core) and T4 claims would require stronger public accountability
+than personal T1 claims.
 
 ## 12. Denial of service and validation cost
 
@@ -941,16 +740,17 @@ verify. A production design needs:
 
 - explicit weight or validation-cost accounting;
 - per-block and per-transaction verification limits;
-- batch verification where safe;
+- batch verification of proofs where safe (distinct from anchor
+  batching, which is not in the v2 core);
 - proof-size limits;
 - mempool policies that do not let invalid claims exhaust node resources;
 - fee rules that reflect verification cost without making small balances
   unclaimable; and
 - test vectors for worst-case blocks.
 
-Small UTXOs may be worth less than the cost of claiming them. Batching, fee
-sponsorship, and aggregation should be evaluated before any claim format is
-standardized.
+Small UTXOs may be worth less than the cost of claiming them. Future
+batching research, fee sponsorship, and aggregation should be evaluated
+before any claim format is standardized; none is assumed by the v2 core.
 
 ### 12.1 Shield registry denial-of-service vectors
 
@@ -963,13 +763,14 @@ free to process in the meantime.
 | Vector | Mechanism | Mitigations | Residual risk |
 | --- | --- | --- | --- |
 | Junk anchors | Anyone anchors enumerable hashes naming other people's coins, or pure noise, forcing indexers to scan and store them | Anchor transaction fees are the primary anti-spam price; the fixed magic/format lets indexers filter cheaply; junk confers no priority and blocks nothing (§8.3) | Fees price spam but do not eliminate it; a wealthy attacker can still inflate every indexer's state, and fee levels that deter spam may price out small holders |
-| Batch leaf withholding | An operator anchors a root, then withholds or delays leaf data, stranding registrants or holding priority hostage | Operator MUST publish by the Clock 1 deadline (2,016 blocks, §8.4); withheld batches lose priority and late publication does not cure; registrants receive inclusion data at registration and may fall back to an individual anchor | Fallback re-anchoring must still mature before `H_cutoff`, so late-discovered withholding may be unrecoverable; availability after timely publication depends on archivers |
-| Challenge-window flooding | Attackers file many invalid challenges against provisional claims, forcing repeated verification during Clock 2 | A challenge must present a full earlier commitment opening, control proof, and anchor reference with available data to supersede (§8.5, §9.7); cheap checks (anchor height, data availability, hash match) run before expensive proof verification; deduplication by commitment identity; fee/weight pricing of challenge transactions | Verification of plausible-looking challenges still costs nodes and indexers; pricing that is too high deters legitimate challengers, which is itself a security failure |
-| Indexer burden | Enumerating all anchors, archiving batch leaf data, and tracking provisional claims, revocations, and expiries indefinitely | Standard anchor format for cheap enumeration; batching amortizes on-chain cost; bounded batch sizes and leaf-data formats (to be specified); specialized indexers with auditable data rather than mandatory full-node indexing | Somebody must archive leaf data and track precedence for decades; if only a few indexers do, precedence verification centralizes in practice even though the rules are permissionless |
+| Batch leaf withholding (future batch research only; not v2 core) | If batches were ever adopted, an operator could anchor a root, then withhold or delay leaf data, stranding registrants or holding priority hostage | Any future batch rules would need an objective publication deadline (Clock 1, 2,016 blocks, §8.4, is only a provisional research parameter); withheld batches would lose priority and late publication would not cure; registrants would need inclusion data at registration and a direct-anchor fallback | Fallback re-anchoring must still mature before `H_cutoff`, so late-discovered withholding may be unrecoverable; availability after timely publication would depend on archivers. This is why batching is excluded from the v2 core |
+| Challenge-window flooding | Attackers file many invalid challenges against provisional claims, forcing repeated verification during Clock 2 | A challenge must present a full earlier commitment opening, control proof, and authenticated direct-anchor reference to prevail in competition (not revocation; §8.5, §9.7); cheap checks (anchor height, direct-anchor inclusion, hash match) run before expensive proof verification; deduplication by commitment identity; fee/weight pricing of challenge transactions | Verification of plausible-looking challenges still costs nodes and indexers; pricing that is too high deters legitimate challengers, which is itself a security failure |
+| Indexer burden | Enumerating all direct anchors and tracking provisional claims and expiries indefinitely (the v2 core has no revocations to track; future batches would add leaf-data archiving) | Standard direct-anchor format for cheap enumeration; specialized indexers with auditable data rather than mandatory full-node indexing. Future batching could amortize on-chain cost only if its data-availability problem is solved first | Somebody must track precedence for decades; if only a few indexers do, precedence verification centralizes in practice even though the rules are permissionless |
 
 Honest residual position: anti-spam here is economic, not absolute.
-Anchor fees, the control-proof requirement, the Clock 1 publication
-deadline, and challenge pricing raise the cost of each vector and
+Anchor fees, the control-proof requirement, and challenge pricing raise
+the cost of each core vector (Clock 1 concerns only future batch
+research) and
 ensure junk cannot win precedence, but they do not bound total indexer
 state, guarantee leaf-data archiving, or make challenge verification
 free. These costs must be measured with realistic registration and
@@ -985,13 +786,13 @@ activation.
 | --- | --- | --- |
 | Shield maturity | 4,320 blocks | Reduce last-minute attacker registration |
 | Shield default expiry | Approximately 10 years | Force periodic algorithm and destination review |
-| Snapshot safety margin | 1,008 blocks before earliest canary-grade evidenced theft | Account for delayed detection |
-| Anchor data-availability window | 2,016 blocks from anchor height | Batch leaf data public; anchor well-formedness challengeable |
-| T1 claim challenge window | 2,016 blocks from claim recording | Earlier valid control-bound commitment supersedes a provisional claim |
-| T3 commitment burial | At least 6 blocks | Prevent destination substitution after key reveal |
+| Snapshot | Activation parent | No historical recovery in core |
+| Anchor data-availability window (deferred batches) | 2,016 blocks from anchor height | Research only; not core |
+| Fixed T1/T2 competition window | 2,016 blocks from first valid recording | Higher-ranked timely evidence supersedes without restarting |
+| T3 commitment burial | Deferred research | T3 excluded from core |
 | Emergency freeze scope | Class A first; Class B by evidence | Limit unnecessary trapping of funds |
 | T1/T2 claim deadline | None | Avoid forfeiture of durable evidence |
-| Batch anchor | Merkle root with published leaf data | Reduce cost; roots without available leaves are ineligible |
+| Batch anchor | Not in initial review profile | Independent data-availability research only |
 | Signature algorithm | Undecided | Preserve algorithm agility |
 
 Parameter selection requires simulations of registration volume, claim volume,
@@ -1042,7 +843,9 @@ State-transition items still underspecified:
 - replay ordering and conflict rules when inputs are missing, dependent, or
   decisively excised;
 - activation/fork identifier derivation and cross-fork replay protection;
-- anchor enumeration index format and batch leaf data-availability enforcement;
+- direct-anchor enumeration index format and inclusion verification
+  (batch leaf data-availability enforcement only if batching is ever
+  proposed as future research, not for the v2 core);
 - control-proof profiles per script class (§8.3), including P2PK and
   threshold multisig; and
 - evidence grading operations: who grades, appeal process, false-positive
@@ -1052,21 +855,21 @@ Open questions:
 
 1. Should Shield commitments bind individual outpoints, scripts, accounts, or
    wallet-level derivation trees?
-2. Can T1 claims be made unlinkable without making custodian batches
-   unauditable?
+2. Can T1 claims be made unlinkable, and could future custodian batches
+   (not v2 core) ever be made auditable enough to adopt?
 3. What proof system and statement are practical for T2 seed-knowledge claims?
 4. How should multisig, timelocked, Lightning, and complex script policies
    register and claim?
 5. What maturity period meaningfully reduces secret-attacker registration
    without excluding legitimate late adopters?
 6. Is earliest-valid priority with a 2,016-block claim challenge window
-   (from claim recording, distinct from the anchor data-availability
-   window) workable,
-   and can revocation/supersession (key rotation, inheritance, custody
+   (from claim recording; the Clock 1 data-availability window applies
+   only to future batch research) workable,
+   and can independently authorized rotation (key rotation, inheritance, custody
    change) be added without letting a post-break attacker supersede?
 7. What evidence should trigger a freeze, and who bears the cost of a false
    trigger?
-8. How should `H_snap` be selected if theft began secretly?
+8. What damage is left unrecovered by the activation-parent boundary if theft began secretly?
 9. What evidence, beyond canary-grade demonstrations, could ever be decisive
    enough for excision — and who bears the loss when grading is wrong?
 10. How are coinbase rewards, fees, and miner incentives handled during replay?
@@ -1074,14 +877,21 @@ Open questions:
     hardware, backup, and state-management constraints?
 12. How can small balances be claimed economically?
 13. What happens to Lightning channels and HTLCs during a freeze?
-14. Should unprovable coins remain frozen forever, and is there any legitimate
-    process for revisiting that decision?
+14. How should dormant (T5) rights — legacy spend frozen, later
+    qualifying proof may claim, never reallocated — remain available to
+    later valid evidence, and is there any legitimate process for
+    revisiting that decision?
 15. How should the proposal interact with BIP-360, BIP-361, PACTs, BQP, ES8,
     rate-limit designs, and Waystone/SHRINCS rather than duplicate them?
 
 ## 16. Prototype status
 
-The Python code in this repository is a **non-normative state-machine toy**.
+The v2 narrowed synthetic model is in `src/bqrp/hardened.py` and is separately
+described in [review-profile-v2.md](review-profile-v2.md). The following v1
+encoding table describes **historical fixtures only**; v1 must not be
+accepted as v2 and neither version is a consensus encoding.
+
+The historical v1 Python code is a **non-normative state-machine toy**.
 It illustrates claim logic; it is not consensus code, not a wallet, and not
 evidence that the design is implementable as specified. In particular, the
 claim ledger approves claims on a proof-type enum alone, with no
@@ -1103,7 +913,8 @@ proposed — as consensus encodings. Changing any tag, field order, field
 width, or byte order requires a new version tag and regenerated test
 vectors; v1 vectors must keep passing unchanged. The frozen tags, as
 defined in `src/bqrp/commitment.py`, `src/bqrp/claims.py`, and
-`src/bqrp/archive.py` (with `src/bqrp/merkle.py` for batch roots), are:
+`src/bqrp/archive.py` (with `src/bqrp/merkle.py` for the historical v1
+batch roots), are:
 
 | Encoding | Tag / version | Definition |
 | --- | --- | --- |
@@ -1114,7 +925,7 @@ defined in `src/bqrp/commitment.py`, `src/bqrp/claims.py`, and
 | Snapshot archive coin leaf | `BQRP/archive-coin/v1` | Tagged hash over the length-prefixed serialized outpoint, scriptPubKey, coinbase flag, and u64 creation height |
 | Snapshot archive empty root | `BQRP/archive-empty/v1` | Tagged hash of the empty message, for an archive with no coins |
 | Snapshot archive identifier | `BQRP/archive/v1`, format `bqrp-snapshot-archive/v1` | Tagged hash over length-prefixed `chain_id` (internal byte order), u64 height, block hash (internal byte order), u64 coin count, u64 total satoshis, and coin root |
-| Batch Merkle leaf / node / root | `BQRP/merkle-leaf/v1`, `BQRP/merkle-node/v1`, `BQRP/merkle-root/v1` | Leaf-count-bound root: the root tag binds the u64 leaf count with the tree root |
+| Historical v1 batch Merkle leaf / node / root (not v2 core) | `BQRP/merkle-leaf/v1`, `BQRP/merkle-node/v1`, `BQRP/merkle-root/v1` | Leaf-count-bound root: the root tag binds the u64 leaf count with the tree root |
 
 Common encoding rules for all of the above: tagged hashes follow the
 BIP-340 construction `SHA256(SHA256(tag) || SHA256(tag) || message)`

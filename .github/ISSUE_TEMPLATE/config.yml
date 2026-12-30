@@ -8,8 +8,8 @@ contact_links:
       privately. Please read SECURITY.md in this repository first: design
       flaws belong in a public Design review issue, and BQRP is a research
       prototype that must never be used with mainnet funds.
-  - name: BIP process (BIP-3)
-    url: https://github.com/bitcoin/bips/blob/master/bip-0003.mediawiki
+  - name: BIP process (BIP-2)
+    url: https://github.com/bitcoin/bips/blob/master/bip-0002.mediawiki
     about: >-
       BQRP drafts are unnumbered research drafts, not submitted or assigned
-      BIPs. See BIP-3 for how proposals are discussed and assigned numbers.
+      BIPs. See BIP-2 for how proposals are discussed and assigned numbers.

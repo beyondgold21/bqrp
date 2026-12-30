@@ -4,6 +4,8 @@ Non-normative toy model for public review: this package models protocol
 data structures and state transitions only. It is not production wallet
 software, not Bitcoin consensus code, does not verify BIP-322 or other
 signatures/proofs, and must not be used to custody or move real funds.
+The v1 modules are historical fixtures; ``hardened`` is the narrowed v2
+review-profile model (direct anchors only).
 """
 
 from .archive import ArchiveCoin, SnapshotArchive, build_archive, validate_archive
@@ -29,6 +31,16 @@ from .continuity import (
     replay_transactions,
 )
 from .core_rpc import BitcoinCoreRPC, CoreRPCError, CrossCheckResult, cross_check_archive
+from .hardened import (
+    ActivationModel,
+    ClaimCandidate,
+    Coin,
+    DirectAnchor,
+    Key,
+    Pending,
+    ShieldV2,
+    Tier,
+)
 from .hashing import domain_hash, tagged_hash
 from .merkle import MerkleProof, MerkleTree, verify_merkle_proof
 from .registry import (
@@ -49,21 +61,28 @@ __version__ = "0.1.0"
 
 __all__ = [
     "ArchiveCoin",
+    "ActivationModel",
     "BitcoinCoreRPC",
     "CoreRPCError",
     "CrossCheckResult",
     "SnapshotArchive",
     "ChallengeResult",
+    "ClaimCandidate",
     "Claim",
+    "Coin",
     "Commitment",
+    "DirectAnchor",
     "IneligibilityReason",
+    "Key",
     "InputRef",
     "MerkleProof",
     "MerkleTree",
     "OutPoint",
+    "Pending",
     "ProofType",
     "RecordEvaluation",
     "RegistryRecord",
+    "ShieldV2",
     "ReplayDecision",
     "ReplayReport",
     "SelectionResult",
@@ -72,6 +91,7 @@ __all__ = [
     "Transaction",
     "TransactionClass",
     "TransactionDecision",
+    "Tier",
     "UTXOState",
     "__version__",
     "build_archive",
