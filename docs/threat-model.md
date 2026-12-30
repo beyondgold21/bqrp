@@ -136,7 +136,8 @@ creates Shield commitments for target coins before public cutoff.
   pre-break proof of control is inside the commitment and revealed at claim;
 - commitments must mature before qualifying;
 - earliest **valid** control-bound commitment wins, enforced through a
-  provisional-claim challenge window (provisionally 2,016 blocks);
+  provisional-claim challenge window (provisionally 2,016 blocks from claim
+  recording, distinct from the anchor data-availability window);
 - junk/griefing commitments without a valid control proof are ineligible and
   cannot block or front-run a legitimate registration;
 - anchors must be publicly enumerable, and batch roots without published

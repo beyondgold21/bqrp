@@ -121,8 +121,9 @@ ineligible and confer no priority.
 Anchors must be **publicly enumerable** (a standard OP_RETURN magic, or a
 batch root whose leaf data is published under a data-availability
 requirement), and a claim must reference its anchor. T1 claims are provisional
-during a challenge window (provisionally 2,016 blocks) in which an earlier
-valid control-bound commitment supersedes; they finalize only after the
+during a claim challenge window (provisionally 2,016 blocks from claim
+recording, distinct from the anchor data-availability window) in which an
+earlier valid control-bound commitment supersedes; they finalize only after the
 window. Batch roots without available leaf data are ineligible. Enumerating
 anchors and tracking provisional claims imposes indexing and state burden on
 nodes and auditors; that cost is part of the design, not an afterthought.
@@ -270,7 +271,10 @@ frozen prematurely by this proposal.
 
 The Python package in this repository is a **non-normative state-machine
 toy** illustrating claim logic. It is not a wallet, not consensus code, and
-does not handle real keys or funds. Where documents and code disagree, neither
+does not handle real keys or funds. The claim ledger approves claims on a
+proof-type enum alone — no cryptographic proof verification and no
+challenge-window state — so its tests exercise bookkeeping only and **do
+not prove protocol security**. Where documents and code disagree, neither
 is authoritative until the byte-level specification and test vectors are
 frozen.
 

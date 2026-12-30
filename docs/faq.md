@@ -98,8 +98,13 @@ published.
 If Rescue is later adopted, the holder reveals the control proof, proving it
 existed before the cutoff, and claims to the bound destination. The earliest
 valid control-bound commitment wins; junk commitments without a valid control
-proof are ineligible. Claims are provisional during a challenge window
-(provisionally 2,016 blocks) so an earlier valid commitment can supersede.
+proof are ineligible. Claims are provisional during a claim challenge
+window (provisionally 2,016 blocks from when the claim is recorded — a
+separate clock from the 2,016-block anchor data-availability window that
+starts at anchoring) so an earlier valid commitment can supersede. If the
+emergency cutoff is at or before the commitment's expiry height, the claim
+itself has no deadline; expiry passing before any emergency lapses the
+commitment and it must be renewed.
 
 Shield is related to PACTs and Bitcoin Quantum Parachute. BQRP does not claim
 to have invented timestamped commitments.

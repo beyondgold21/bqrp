@@ -4,8 +4,13 @@ Non-normative toy prototype: the ledger is an in-memory state-machine
 model. It deliberately does not verify zero-knowledge proofs, BIP-322 or
 other legacy signatures, or custodian attestations; callers represent a
 verified proof by its type and by the destination descriptor hash bound
-inside that proof. Production consensus code would need to verify the
-actual proof before applying this transition.
+inside that proof. In other words, the prototype *approves a claim on the
+basis of a proof-type enum alone*, with no cryptographic verification and
+no challenge-window state. Its tests therefore exercise bookkeeping
+(nullifiers, double-claim rejection, payout arithmetic) and **do not
+prove protocol security**. Production consensus code would need to verify
+the actual proof, and run the claim challenge window, before applying
+this transition.
 """
 
 from __future__ import annotations

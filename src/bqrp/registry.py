@@ -146,7 +146,12 @@ def evaluate_record(
       the commitment must already be buried by the cutoff so a secret
       quantum attacker cannot register targets at the last moment;
     - it is mature by ``evaluation_height``; and
-    - it has not passed its expiry height (expiry is inclusive).
+    - it had not expired before the emergency cutoff: ``cutoff_height <=
+      expiry_height`` (expiry is inclusive). Expiry bounds reliance, not
+      claim presentation: a cutoff at or before expiry preserves the T1
+      claim right with no claim deadline, so ``evaluation_height`` (when
+      the claim is presented) may be arbitrarily later than expiry. Only
+      expiry passing *before* any cutoff lapses the commitment.
     """
 
     normalized_chain = validate_hash_hex(chain_id, "chain_id")
@@ -172,7 +177,7 @@ def evaluate_record(
         reasons.append(IneligibilityReason.NOT_MATURE_BEFORE_CUTOFF)
     if record.anchored_height + maturity_blocks > evaluation_height:
         reasons.append(IneligibilityReason.IMMATURE)
-    if evaluation_height > commitment.expiry_height:
+    if cutoff_height > commitment.expiry_height:
         reasons.append(IneligibilityReason.EXPIRED)
 
     return RecordEvaluation(

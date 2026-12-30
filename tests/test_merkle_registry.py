@@ -121,10 +121,17 @@ class RegistryTests(unittest.TestCase):
             result.evaluations[0].reasons,
         )
 
-    def test_expiry_is_inclusive(self):
+    def test_expiry_bounds_reliance_not_claim_deadline(self):
+        # Cutoff at/before expiry (inclusive): claim may be presented at
+        # any later height; T1 has no claim deadline.
         record = valid_record(commitment(expiry=910_000), 900_000)
-        self.assertTrue(self.select([record], evaluation=910_000).found)
-        result = self.select([record], evaluation=910_001)
+        self.assertTrue(
+            self.select([record], evaluation=2_000_000, cutoff=910_000).found
+        )
+        # Expiry passing before the emergency cutoff lapses the
+        # commitment; holder must renew.
+        result = self.select([record], evaluation=910_001, cutoff=910_001)
+        self.assertFalse(result.found)
         self.assertIn(IneligibilityReason.EXPIRED, result.evaluations[0].reasons)
 
     def test_wrong_outpoint_amount_is_ineligible(self):

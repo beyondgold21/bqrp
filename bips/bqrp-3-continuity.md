@@ -197,11 +197,15 @@ chain segment and rules MUST produce byte-identical recovered UTXO sets.
   transaction version so they cannot be replayed on a non-adopting chain,
   and pre-activation legacy transactions MUST NOT be replayable
   post-activation except through the claim procedure.
-- BQRP-1 commitments and BQRP-2 claims/nullifiers bind the snapshot root
-  and the activation/fork identifier in addition to the genesis hash.
-  Genesis alone is insufficient, because competing post-activation forks
-  share it; the snapshot/fork binding prevents cross-fork claim replay
-  in a split.
+- BQRP-1 Shield commitments are created before any emergency and bind
+  only the network/genesis hash (`chain_id`); they cannot bind a snapshot
+  root or fork identifier that does not yet exist. The snapshot/fork
+  binding happens at **claim time**: BQRP-2 claims, nullifiers, and proof
+  statements bind the snapshot root and activation/fork identifier in
+  addition to genesis, re-binding the pre-created commitment to the
+  adopting chain (specification §9.4). Genesis alone is insufficient,
+  because competing post-activation forks share it; claim-time
+  snapshot/fork binding prevents cross-fork claim replay in a split.
 
 ### Interaction with claims and freezing
 

@@ -292,7 +292,11 @@ Field roles:
   descriptor and prevents redirection.
 - `control_proof_hash` is the hash of the control proof (§8.3); without it a
   commitment is ineligible.
-- `expiry_height` supports renewal and algorithm migration.
+- `expiry_height` supports renewal and algorithm migration. It bounds
+  reliance, not claim presentation: if the emergency cutoff/snapshot
+  height is at or before `expiry_height`, the T1 claim has no deadline;
+  if expiry passes before any cutoff, the commitment lapses and must be
+  renewed (§9.6).
 - `salt` is high-entropy and prevents dictionary attacks against known
   addresses.
 
@@ -374,9 +378,13 @@ Priority is **earliest valid control-bound commitment**, not earliest anchor:
 an earlier anchor whose revealed control proof is invalid, or whose batch
 leaf data is unavailable, does not block a later valid commitment.
 
-Because validity is only revealed at claim time, T1 claims are
-**provisional during a challenge window (provisionally 2,016 blocks)** after
-the claim is recorded. During the window, presentation of an earlier valid
+Two distinct 2,016-block clocks must not be conflated. **Clock 1, the
+anchor data-availability window**, starts at the anchor height: batch
+leaf data must be public and anchor well-formedness challengeable within
+it. **Clock 2, the claim challenge window**, starts only when a T1 claim
+is recorded. Because validity is only revealed at claim time, T1 claims
+are **provisional during the claim challenge window (provisionally 2,016
+blocks)** after the claim is recorded. During the window, presentation of an earlier valid
 control-bound commitment for the same outpoint supersedes the provisional
 claim. The claim finalizes only after the window closes with no superseding
 valid commitment. Challenge handling, claim-state storage during the window,
@@ -545,7 +553,11 @@ attacker's derived key.
 
 T1 and T2 evidence does not inherently expire, so this draft does not impose a
 claim deadline for those tiers. A deadline would create a confiscation-like
-event and penalize heirs or slow-moving institutions.
+event and penalize heirs or slow-moving institutions. For T1 this interacts
+with commitment `expiry_height` as follows: expiry is the last height at
+which the commitment may be relied upon. An emergency cutoff/snapshot at
+or before expiry preserves the claim right indefinitely; expiry passing
+before any cutoff lapses the commitment, and the holder must renew.
 
 T3 is naturally time-limited by attacker capability. T4 may require operational
 deadlines under custody law or contract, but consensus should avoid unnecessary
@@ -662,7 +674,8 @@ activation.
 | Shield maturity | 4,320 blocks | Reduce last-minute attacker registration |
 | Shield default expiry | Approximately 10 years | Force periodic algorithm and destination review |
 | Snapshot safety margin | 1,008 blocks before earliest decisively evidenced theft | Account for delayed detection |
-| T1 challenge window | 2,016 blocks | Earlier valid control-bound commitment supersedes a provisional claim |
+| Anchor data-availability window | 2,016 blocks from anchor height | Batch leaf data public; anchor well-formedness challengeable |
+| T1 claim challenge window | 2,016 blocks from claim recording | Earlier valid control-bound commitment supersedes a provisional claim |
 | T3 commitment burial | At least 6 blocks | Prevent destination substitution after key reveal |
 | Emergency freeze scope | Class A first; Class B by evidence | Limit unnecessary trapping of funds |
 | T1/T2 claim deadline | None | Avoid forfeiture of durable evidence |
@@ -732,7 +745,9 @@ Open questions:
    register and claim?
 5. What maturity period meaningfully reduces secret-attacker registration
    without excluding legitimate late adopters?
-6. Is earliest-valid priority with a 2,016-block challenge window workable,
+6. Is earliest-valid priority with a 2,016-block claim challenge window
+   (from claim recording, distinct from the anchor data-availability
+   window) workable,
    and can revocation/supersession (key rotation, inheritance, custody
    change) be added without letting a post-break attacker supersede?
 7. What evidence should trigger a freeze, and who bears the cost of a false
@@ -754,7 +769,11 @@ Open questions:
 
 The Python code in this repository is a **non-normative state-machine toy**.
 It illustrates claim logic; it is not consensus code, not a wallet, and not
-evidence that the design is implementable as specified. The commitment
+evidence that the design is implementable as specified. In particular, the
+claim ledger approves claims on a proof-type enum alone, with no
+cryptographic verification and no challenge-window state; its tests
+exercise bookkeeping (nullifiers, double-claim rejection, payout
+arithmetic) and do not prove protocol security. The commitment
 serialization it uses (fields `chain_id`, `outpoint`, `amount`,
 `pq_destination_descriptor_hash`, `control_proof_hash`, `expiry_height`,
 `salt`, length-prefixed under tagged hash `BQRP/commitment/v1`) is defined by

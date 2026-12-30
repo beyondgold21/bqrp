@@ -60,7 +60,7 @@ node the operator already trusts to have validated consensus rules:
 - Historical snapshots need the node to serve old blocks (not pruned
   away) and, for UTXO-set queries at past heights, an index or a
   replay from genesis. The replay path must handle historical special
-  cases (for example BIP-20 duplicate coinbases) that a regtest-only
+  cases (for example BIP-30 duplicate coinbases) that a regtest-only
   exercise never sees.
 
 In short: Core cross-checks catch gross construction bugs. They do not

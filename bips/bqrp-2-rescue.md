@@ -190,10 +190,16 @@ genesis, so claims and nullifiers that bind only genesis could be
 replayed across forks with different snapshots or rules.
 
 Each outpoint yields a unique nullifier derived as a tagged hash over
-length-prefixed fields including the snapshot root, activation/fork
-identifier, genesis hash, and outpoint — schematically
-`TaggedHash("BQRP/claim-nullifier/v1", snapshot_root || fork_id ||
-chain_id || outpoint)` with every field length-prefixed — recorded on
+length-prefixed fields in exactly this order (matching the reference
+prototype in `src/bqrp/claims.py`):
+`TaggedHash("BQRP/claim-nullifier/v1", len(chain_id_internal) ||
+chain_id_internal || len(snapshot_root) || snapshot_root ||
+len(activation_id) || activation_id || len(txid_internal) ||
+txid_internal || len(vout_u32) || vout_u32)`, where `chain_id_internal`
+and `txid_internal` are internal byte order (display hex reversed) and
+`vout_u32` is the 4-byte little-endian output index. The amount is
+excluded so inconsistent amount claims cannot mint distinct nullifiers
+for the same outpoint. The nullifier is recorded on
 claim to prevent double-claims. Claim amount equals snapshot amount minus
 fees ("lossless" is balance-preserving *before* fees and costs); fee
 sponsorship by third parties MUST NOT be able to alter the destination.
@@ -209,8 +215,8 @@ Batch claims of many UTXOs under one proof SHOULD be supported.
   only trustless tier that works for exposed-key coins without seed
   knowledge.
 - **T2 — Zero-knowledge seed proof.** The claimant proves knowledge of
-  BIP-29 entropy (and passphrase, if any) deriving, via standard BIP-22
-  paths, the key controlling the snapshot output, bound to the PQ
+  BIP-39 entropy (and passphrase, if any) deriving, via standard BIP-32
+  HD derivation paths (for example BIP-44-style account paths), the key controlling the snapshot output, bound to the PQ
   destination and nullifier — without revealing the seed. An attacker who
   derived only the leaf private key cannot produce this proof. The proof
   system MUST have transparent setup and post-quantum soundness
@@ -253,8 +259,14 @@ Batch claims of many UTXOs under one proof SHOULD be supported.
   attacker; reallocation would create a political allocation authority
   and break monetary neutrality.
 
-T1 and T2 claims SHOULD have no expiry; their security does not decay.
-There MUST NOT be a "claim by deadline or forfeit" rule.
+T1 and T2 claims SHOULD have no claim deadline; their security does not
+decay, and there MUST NOT be a "claim by deadline or forfeit" rule. This
+is distinct from a Shield commitment's `expiry_height`: expiry bounds how
+long a commitment may be *relied upon*. If the emergency cutoff/snapshot
+height is at or before `expiry_height`, the T1 claim may be presented at
+any later height with no deadline. If `expiry_height` passes before any
+emergency cutoff, the commitment lapses and the holder must renew it;
+an expired-before-cutoff commitment confers no T1 rights.
 
 ### Underspecified state transition
 
@@ -407,6 +419,12 @@ this work; listing a proposal here does not imply its authors endorse BQRP.
 
 - BIP-2, "Updated BIP Process":
   <https://github.com/bitcoin/bips/blob/master/bip-0002.mediawiki>
+- BIP-32, "Hierarchical Deterministic Wallets":
+  <https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki>
+- BIP-39, "Mnemonic code for generating deterministic keys":
+  <https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki>
+- BIP-44, "Multi-Account Hierarchy for Deterministic Wallets":
+  <https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki>
 - BIP-322, "Generic Signed Message Format":
   <https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki>
 - BIP-340, "Schnorr Signatures for secp256k1" (tagged hashes):
