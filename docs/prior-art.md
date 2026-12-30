@@ -28,7 +28,7 @@ formal submission.
 | [Waystone](https://delvingbitcoin.org/t/waystone-bitcoin-cryptography-upgrade-proposal/3789) | Delving Bitcoin proposal (see thread for authorship/status) | Bitcoin-oriented cryptography upgrade, incl. SHRINCS-direction signatures | Candidate destination/signature direction; BQRP remains algorithm-agile |
 | [Hourglass](https://github.com/cryptoquick/bips/blob/hourglass/bip-hourglass.mediawiki) | Hunter Beast & Michael Casey; draft BIP text | Rate-limiting / delayed spends from vulnerable outputs | Alternative or complement to a hard freeze |
 | [Rate-limit exposed-key coins after the sunset](https://delvingbitcoin.org/t/rate-limit-exposed-key-coins-after-the-sunset-instead-of-freezing-them/4062) | Delving Bitcoin thread (see thread for authorship/date) | Slow vulnerable-output spends instead of freezing them | Alternative or complement to Rescue's freeze |
-| [Quantum canary (BitMEX)](https://www.bitmex.com/blog/Avoiding-An-Unnecessary-Quantum-Freeze) | BitMEX Research, Apr 2026; primary link cited but **unverified** — it returned HTTP 404 when last fetched for this draft, so the description here rests on the existing draft text and the [qdayindex summary](https://qdayindex.com/learn/would-we-know-quantum-attack/) and must be re-verified against the primary source before any formal submission | Canary outputs whose spend evidences key derivation | Prior art for BQRP trigger evidence; not a BQRP invention; BQRP canary use should align with this framing (see §5 and §11) |
+| Quantum canary (BitMEX) | BitMEX Research, Apr 2026; primary link cited but **unverified** — it returned HTTP 404 when last fetched for this draft, so the description here rests on the existing draft text and the [qdayindex summary](https://qdayindex.com/learn/would-we-know-quantum-attack/) and must be re-verified against the primary source before any formal submission | Canary outputs whose spend evidences key derivation | Prior art for BQRP trigger evidence; not a BQRP invention; BQRP canary use should align with this framing (see §5 and §11) |
 | Commit-and-reveal / Fawkescoin lineage | Long-standing protocol literature | Commit to a destination before revealing authorization data | Basis for T3 unexposed-key claims |
 
 ## 2. BIP-360: Pay-to-Merkle-Root
@@ -150,8 +150,7 @@ evidence.
 BQP is direct prior art for pre-registration, canary triggers, and dormant
 emergency rules. Canary outputs themselves are earlier prior art: BitMEX
 Research, [“Avoiding an Unnecessary Quantum
-Freeze”](https://www.bitmex.com/blog/Avoiding-An-Unnecessary-Quantum-Freeze)
-(Apr 2026). That primary link is cited here but **unverified**: it returned
+Freeze” (Apr 2026; primary URL returned HTTP 404 when fetched, not linked until re-verified). That primary link is cited here but **unverified**: it returned
 HTTP 404 when last fetched for this draft, so the description in this document
 — canary outputs whose spend evidences that a private key was derived from an
 exposed public key — rests on the existing draft text and the
