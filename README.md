@@ -264,6 +264,17 @@ The demo is intended to show the difference between qualifying and
 non-qualifying claims, including why a legacy private key alone is rejected
 after a break.
 
+Two optional examples exercise adjacent pieces and skip gracefully when
+their dependencies are missing:
+
+```bash
+python3 examples/regtest_smoke.py  # needs Bitcoin Core; anchors on regtest
+python3 examples/mldsa_demo.py     # needs OpenSSL 3.5+; ML-DSA-65 demo
+```
+
+See [Implementation notes](docs/implementation-notes.md) for what these
+do and do not prove.
+
 ## Documentation
 
 - [Specification](docs/specification.md) — modular protocol design, claim
@@ -277,6 +288,9 @@ after a break.
 - [Roadmap](docs/roadmap.md) — review, prototyping, and standardization gates.
 - [Review guide](docs/review-guide.md) — how reviewers can challenge the design
   efficiently and what feedback is most useful.
+- [Implementation notes](docs/implementation-notes.md) — snapshot archive
+  design, Bitcoin Core cross-check limits, regtest anchor smoke test, and
+  the ML-DSA-65 candidate-scheme demo.
 
 Module drafts:
 

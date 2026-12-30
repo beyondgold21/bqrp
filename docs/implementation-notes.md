@@ -1,0 +1,162 @@
+# Implementation notes
+
+Status: research draft. Nothing here is consensus code, a wallet, or a
+reason to register a real commitment. The Python package is a
+non-normative model of the claim logic; the examples below exercise
+adjacent pieces (a regtest anchor, a candidate signature scheme) so
+reviewers can see where the design meets real software and where it
+does not yet.
+
+## Snapshot archive and root design
+
+Rescue claims are made against a snapshot of the UTXO set at a chosen
+height. For that snapshot to be usable by independent implementations,
+it needs a canonical, reproducible commitment:
+
+- **Archive contents.** For each UTXO in the snapshot: outpoint,
+  amount in satoshis, scriptPubKey (or its hash, with the full script
+  available for claim verification), coin height, and coinbase flag.
+  Timelocks, maturity, and other script conditions must be preserved
+  or explicitly handled by the claim rules; a snapshot that drops them
+  silently changes who can claim what.
+- **Canonical encoding.** Leaves are serialized with explicit
+  length-prefixed fields and domain-separated tagged hashes (the same
+  style as the commitment format), never ad-hoc JSON. Leaf order is
+  sorted by outpoint so independent builders converge on the same
+  root.
+- **Archive root.** A Merkle root over the leaves, bound together
+  with the network/genesis identity, snapshot height, and snapshot
+  block hash into a single archive identifier. Claims and nullifiers
+  additionally bind the snapshot root and the activation/fork
+  identifier, because competing forks share a genesis block and a
+  genesis-only domain separator does not prevent cross-fork replay.
+- **Independent reconstruction.** Any full node must be able to
+  rebuild the archive from block data and arrive at the same root.
+  The root is only as trustworthy as that reconstruction; a
+  self-consistent snapshot file proves nothing by itself.
+
+The reference package's archive module models this construction at toy
+scale. It is not a mainnet UTXO exporter and has not been benchmarked
+against a full mainnet UTXO set (tens of millions of coins); resource
+bounds, incremental updates, and proof sizes at that scale are open
+work.
+
+## Cross-checking against Bitcoin Core, and its limits
+
+A locally built archive can be sanity-checked against a Bitcoin Core
+node the operator already trusts to have validated consensus rules:
+
+- `gettxoutsetinfo` reports the UTXO count, total amount, best block,
+  and a MuHash of the UTXO set at the node's tip (or at a requested
+  height in recent versions).
+- Matching count and total amount against the archive is a useful
+  smoke check, but it is **not** proof of set equality: different sets
+  can share a count and a total.
+- Core's MuHash and a BQRP archive root are different commitments over
+  differently encoded data; they cannot be compared directly. A real
+  cross-check requires either reimplementing MuHash over the archive
+  contents or rebuilding the archive root from Core-served block data
+  and comparing roots.
+- Historical snapshots need the node to serve old blocks (not pruned
+  away) and, for UTXO-set queries at past heights, an index or a
+  replay from genesis. The replay path must handle historical special
+  cases (for example BIP-30 duplicate coinbases) that a regtest-only
+  exercise never sees.
+
+In short: Core cross-checks catch gross construction bugs. They do not
+replace independent reconstruction, and they do not make a snapshot
+canonical — only the social/consensus process that adopts a snapshot
+height does that.
+
+## Regtest anchor smoke test
+
+`examples/regtest_smoke.py` exercises the Shield anchor format against
+a real Bitcoin Core node, in isolation:
+
+```bash
+python3 examples/regtest_smoke.py
+```
+
+- Finds `bitcoind`/`bitcoin-cli` via `$BITCOIND`/`$BITCOIN_CLI` or
+  `PATH`. If Bitcoin Core is not installed it prints `SKIP` and exits
+  0; a SKIP means the path was not exercised, not that it passed.
+- Starts a regtest node in a temporary data directory on a free local
+  port, hard-asserts the chain is `regtest` before any wallet or
+  transaction action, mines 101 blocks, and anchors a 36-byte
+  OP_RETURN payload (`BQRP` magic + 32-byte commitment hash) in a real
+  regtest transaction.
+- Mines one more block, verifies the anchor transaction is confirmed
+  in that block, sanity-checks `gettxoutsetinfo`, then stops the node
+  and deletes the data directory (`--keep-datadir` preserves it for
+  debugging).
+
+Honest limits: this script has **not** been run against a real Bitcoin
+Core node in CI (the CI environment has no `bitcoind`), and the control
+proof inside the demo commitment is a placeholder, not a BIP-322
+proof. It validates anchor transaction construction and confirmation
+plumbing only. It never touches mainnet and must never be pointed at
+real funds.
+
+## ML-DSA-65 candidate-scheme demo
+
+`examples/mldsa_demo.py` signs and verifies a BQRP-style claim message
+with real ML-DSA-65 (FIPS 204) through the OpenSSL command line:
+
+```bash
+python3 examples/mldsa_demo.py
+```
+
+- Requires OpenSSL 3.5+ with ML-DSA support. On older OpenSSL it
+  prints `SKIP` with the version found and exits 0.
+- Generates a throwaway keypair in a temporary directory, signs a
+  domain-separated claim message binding snapshot root, activation
+  identifier, outpoint, amount, and destination descriptor hash,
+  verifies it, and confirms a tampered amount is rejected.
+- Prints measured sizes. ML-DSA-65 raw public keys are 1,952 bytes
+  and signatures are 3,309 bytes — roughly two orders of magnitude
+  larger than a Schnorr signature. At claim scale that means witness
+  weight, fee, and validation-cost questions that a consensus design
+  must budget explicitly; it is one reason BQRP does not mandate
+  ML-DSA-65.
+
+ML-DSA-65 is a candidate, not the answer. BQRP commitments bind a
+destination *descriptor* hash so the algorithm/policy choice (ML-DSA,
+SLH-DSA, SHRINCS/Waystone-direction hash-based designs, or hybrids)
+can follow Bitcoin's broader post-quantum output work instead of being
+frozen by this proposal. Demo keys are deleted with the temporary
+directory and must never hold real funds.
+
+## Design choices: no key revelation, no global fail-closed
+
+Two failure modes in envelope-style recovery designs are worth calling
+out explicitly, because BQRP deliberately avoids both:
+
+1. **Commitments must not reveal legacy public keys.** For
+   hash-hidden outputs (P2PKH, P2WPKH, and similar), the public key
+   is protected by a hash until spend time. A registration scheme
+   that publishes a signed envelope containing the legacy public key
+   converts a hash-hidden coin into an exposed-key coin — the
+   registration itself creates the quantum target it was meant to
+   protect against. BQRP Shield commitments are salted hashes binding
+   the outpoint, amount, destination descriptor hash, expiry, and the
+   *hash* of a control proof. The proof (for example a BIP-322
+   message signature) is revealed only at claim time, after the
+   emergency, when the anchored commitment already proves it existed
+   before the cutoff. Registration reveals neither the public key nor
+   which UTXO was registered.
+2. **Missing data must not block everyone.** If recovery requires
+   *every* identified anchor's off-chain data to be available, anyone
+   can halt recovery for the whole system by anchoring junk whose
+   data is never published — a cheap, permanent denial of service.
+   BQRP instead treats each claim independently: anchors must be
+   publicly enumerable, batch roots require published leaf data to be
+   eligible, and a challenge window lets an earlier valid
+   control-bound commitment supersede a later one. An unavailable or
+   invalid registration harms only itself; it cannot freeze other
+   owners' claims.
+
+Both properties are load-bearing. A future revision that weakens
+either one — for example by publishing control proofs at registration
+time, or by making claim finalization depend on global data
+availability — should be treated as a breaking design change and
+reviewed as such.

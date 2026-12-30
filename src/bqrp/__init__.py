@@ -6,6 +6,7 @@ software, not Bitcoin consensus code, does not verify BIP-322 or other
 signatures/proofs, and must not be used to custody or move real funds.
 """
 
+from .archive import ArchiveCoin, SnapshotArchive, build_archive, validate_archive
 from .claims import Claim, ProofType, SnapshotLedger, SnapshotUTXO, UTXOState, claim_nullifier
 from .commitment import (
     Commitment,
@@ -17,6 +18,7 @@ from .commitment import (
     verify_commitment,
     verify_opening,
 )
+from .core_rpc import BitcoinCoreRPC, CoreRPCError, CrossCheckResult, cross_check_archive
 from .continuity import (
     InputRef,
     ReplayDecision,
@@ -46,6 +48,11 @@ from .types import OutPoint
 __version__ = "0.1.0"
 
 __all__ = [
+    "ArchiveCoin",
+    "BitcoinCoreRPC",
+    "CoreRPCError",
+    "CrossCheckResult",
+    "SnapshotArchive",
     "ChallengeResult",
     "Claim",
     "Commitment",
@@ -67,9 +74,11 @@ __all__ = [
     "TransactionDecision",
     "UTXOState",
     "__version__",
+    "build_archive",
     "build_control_message",
     "claim_finalization_height",
     "claim_nullifier",
+    "cross_check_archive",
     "classify_transaction",
     "control_proof_hash",
     "create_commitment",
@@ -82,6 +91,7 @@ __all__ = [
     "resolve_claim_challenge",
     "select_commitment",
     "tagged_hash",
+    "validate_archive",
     "verify_commitment",
     "verify_merkle_proof",
     "verify_opening",

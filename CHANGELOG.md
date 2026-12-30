@@ -44,3 +44,15 @@ suitable for mainnet funds.
 - Continuous integration for the Python reference prototype (tests across
   Python 3.11–3.13, plus ruff and mypy) and Markdown linting / link
   checking.
+- Implementation notes (`docs/implementation-notes.md`): snapshot archive
+  root design, Bitcoin Core cross-check limits, and explicit design
+  choices that commitments never reveal legacy public keys and missing
+  registration data never blocks other owners' claims.
+- Regtest anchor smoke test (`examples/regtest_smoke.py`): anchors a
+  36-byte Shield-style OP_RETURN payload on an isolated Bitcoin Core
+  regtest node; prints SKIP and exits 0 when Bitcoin Core is not
+  installed. Not yet run against a real node in CI.
+- ML-DSA-65 candidate-scheme demo (`examples/mldsa_demo.py`): real
+  sign/verify of a BQRP-style claim message via OpenSSL 3.5+, with
+  measured key/signature sizes; prints SKIP on older OpenSSL. ML-DSA-65
+  remains a candidate only — BQRP stays algorithm-agile.
