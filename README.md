@@ -253,6 +253,8 @@ is authoritative until the byte-level specification and test vectors are
 frozen.
 
 ```bash
+git clone https://github.com/beyondgold21/bqrp.git
+cd bqrp
 python -m pip install -e .
 python -m bqrp demo
 python -m unittest discover -s tests

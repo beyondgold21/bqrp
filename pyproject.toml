@@ -36,6 +36,8 @@ bqrp = "bqrp.cli:main"
 
 [project.urls]
 Homepage = "https://beyondgold21.com"
+Repository = "https://github.com/beyondgold21/bqrp"
+Issues = "https://github.com/beyondgold21/bqrp/issues"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
