@@ -105,7 +105,7 @@ Shield commitments **MUST be control-bound**. A commitment binds:
 - `pq_destination_descriptor_hash`, committing to the future post-quantum
   destination descriptor;
 - `control_proof_hash`: the hash of a script-appropriate, pre-break proof of
-  control (for example a BIP-222 full proof, or a script-specific equivalent)
+  control (for example a BIP-322 full proof, or a script-specific equivalent)
   over a message binding the network/genesis, the outpoint and scriptPubKey
   hash, the amount, the PQ destination descriptor hash, the expiry, and the
   salt;
@@ -172,6 +172,12 @@ Draft module document: [BQRP-2: Rescue](bips/bqrp-2-rescue.md)
 
 ### 3. Continuity — selective theft excision and replay
 
+> **Most speculative module.** Continuity is the least mature and most
+> contestable part of BQRP. It should be read as a question for reviewers —
+> whether any theft-excision rule can meet an acceptable evidence standard —
+> not as a settled recommendation. Shield or Rescue could be adopted while
+> Continuity is rejected outright.
+
 Continuity rejects a full-chain rollback, but it also rejects the idea that
 theft can usually be “proven” from chain heuristics. Suspected theft is
 **evidence-graded**:
@@ -193,6 +199,22 @@ new-chain coordination event, and its state-transition rules are not yet
 specified tightly enough for consensus.
 
 Draft module document: [BQRP-3: Continuity](bips/bqrp-3-continuity.md)
+
+## How BQRP compares
+
+BQRP is a modular integration draft under one evidence framework, not a claim
+to have invented its ingredients; each module can be adopted, replaced, or
+rejected independently, and simpler prior art should win where it covers the
+same ground. See [Prior art](docs/prior-art.md) for sources and detail.
+
+| Existing work | Approach | What it covers | BQRP delta or relationship |
+| --- | --- | --- | --- |
+| PACTs | Private timestamped BIP-322 address-control proof, later proven post-quantum (e.g. STARK) | Pre-break ownership evidence without moving coins | Direct prior art for Shield and likely simpler and more private; BQRP only adds destination binding, batching/priority rules, and integration with other claim tiers |
+| Bitcoin Quantum Parachute (BQP) | Pre-registered post-quantum second key plus dormant emergency rule and canary trigger | Registration and emergency activation in one design | Direct prior art for Shield/Rescue and arguably a simpler complete package; BQRP separates modules, stays algorithm-agile, and adds tiered snapshot claims |
+| ES8 | Evidence-graded settlement with escrow/challenge windows, no blanket freeze | Post-trigger spend settlement; published spec, prototype, and second implementation | More complete and implementation-tested as a settlement design; BQRP differs by freezing first and leaving unprovable coins frozen, a policy choice reviewers may reject in ES8's favor |
+| BIP-361 | Scheduled migration to post-quantum outputs, then legacy-signature sunset with rescue concepts | Orderly, planned transition if there is enough warning time | If BIP-361-style migration completes in time, most of BQRP is unnecessary; BQRP only addresses a sudden break before the schedule finishes |
+| Hourglass | Rate-limit spends from exposed-key (especially P2PK) outputs instead of freezing them | Slowing attacker extraction while preserving some spendability | Less disruptive and less confiscation-like than Rescue's freeze, at the cost of letting a patient attacker steal slowly; a possible complement or milder first stage |
+| Waystone | P2MR-based cryptography upgrade with SHRINCS-direction and hybrid signature options | The post-quantum destination/output layer BQRP claims would pay into | Not a recovery competitor; BQRP should align its destination descriptor with Waystone if that direction wins, rather than inventing its own output type |
 
 ## Design goals
 
@@ -281,7 +303,7 @@ do and do not prove.
   rules, provisional parameters, and open questions.
 - [Threat model](docs/threat-model.md) — attacker capabilities, assumptions,
   attack paths, mitigations, and residual risks.
-- [Prior art](docs/prior-art.md) — relationship to BIP-260, BIP-261, PACTs,
+- [Prior art](docs/prior-art.md) — relationship to BIP-360, BIP-361, PACTs,
   Bitcoin Quantum Parachute, commit-and-reveal designs, rate limits, ES8, and
   Waystone/SHRINCS.
 - [FAQ](docs/faq.md) — plain-language answers and limitations.

@@ -98,7 +98,7 @@ Work items:
 - claim-tier proof statements;
 - error cases and invalid-vector suite;
 - privacy analysis for registration and claim openings; and
-- compatibility analysis with BIP-260, BIP-261, PACTs, BQP, ES8, and
+- compatibility analysis with BIP-360, BIP-361, PACTs, BQP, ES8, and
   Waystone/SHRINCS directions.
 
 Exit criteria:

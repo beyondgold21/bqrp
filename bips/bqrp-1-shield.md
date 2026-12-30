@@ -56,19 +56,19 @@ The core idea here is **not novel**, and this draft does not claim
 otherwise. Direct prior art includes:
 
 - **PACTs** (Dan Robinson, Paradigm, 2026-05-01): privately timestamped,
-  salted BIP-222 proofs of address control, anchored via OpenTimestamps,
+  salted BIP-322 proofs of address control, anchored via OpenTimestamps,
   later proven with a STARK. This is the closest prior art for Shield's
   control-bound commitment.
 - **Bitcoin Quantum Parachute (BQP)** (Ali Mizani, Delving Bitcoin topic
   3958, 2026-12-22): advance registration of a second, post-quantum key
-  linked to existing addresses by a BIP-222 statement, with a dormant
+  linked to existing addresses by a BIP-322 statement, with a dormant
   emergency rule.
-- **BIP-260 (Pay-to-Merkle-Root, P2MR)** (Hunter Beast, Ethan Heilman,
+- **BIP-360 (Pay-to-Merkle-Root, P2MR)** (Hunter Beast, Ethan Heilman,
   Isabel Foxen Duke; draft merged into bitcoin/bips in February 2026)
   removes the Taproot key-path spend so public keys stay hidden until
   spend time. It adds no PQ signature scheme and does not, by itself,
   migrate or protect already-exposed coins.
-- **BIP-261** (Jameson Lopp et al., draft, 2026) proposes a phased sunset
+- **BIP-361** (Jameson Lopp et al., draft, 2026) proposes a phased sunset
   of legacy signatures, after which unmigrated coins would be restricted
   or frozen. It depends on a PQ output type existing first, and the
   treatment of coins that never move remains contested.
@@ -114,9 +114,9 @@ are placeholders for review, not deployment recommendations.
   to which recovered funds must be sent. The concrete PQ output type is
   out of scope for this document (see "Algorithm agility").
 - **Control proof**: a proof, produced at registration time, that the
-  registrant controls the legacy output — a BIP-222 signed message where
-  BIP-222 applies, or an equivalent script-appropriate proof for script
-  types BIP-222 does not cover (see "Control binding").
+  registrant controls the legacy output — a BIP-322 signed message where
+  BIP-322 applies, or an equivalent script-appropriate proof for script
+  types BIP-322 does not cover (see "Control binding").
 - **Commitment**: a tagged hash binding a legacy outpoint, a PQ
   destination, and the hash of a control proof, defined below. A
   commitment without a valid control proof is **invalid** and confers no
@@ -148,9 +148,9 @@ at minimum:
 
 The proof mechanism is script-appropriate:
 
-- Where BIP-222 applies, the proof is a BIP-222 signed message over the
+- Where BIP-322 applies, the proof is a BIP-322 signed message over the
   binding message above (the construction PACTs also uses).
-- For script types BIP-222 does not cover (for example bare P2PK,
+- For script types BIP-322 does not cover (for example bare P2PK,
   bare multisig, or complex timelocked scripts), an equivalent proof
   format MUST be specified per script type before commitments for that
   type can be considered valid. Until such a format exists and is
@@ -210,7 +210,7 @@ and:
   secret until claim time. The salt prevents third parties from testing
   whether a given UTXO has a commitment to a guessed destination.
 
-`TaggedHash` follows the BIP-240 tagged-hash construction. The tag
+`TaggedHash` follows the BIP-340 tagged-hash construction. The tag
 string, field order, and length-prefix encoding above match the
 repository's reference prototype; exact integer widths remain provisional
 pending reviewed test vectors.
@@ -271,7 +271,7 @@ is not eligible.
   is publicly available, its challenge window has elapsed without a
   sustained challenge, and it is mature at the applicable cutoff height
   `H_cutoff` defined by the activating rules (for example, a sunset phase
-  boundary as in BIP-261, or an emergency activation height as in
+  boundary as in BIP-361, or an emergency activation height as in
   BQRP-2): `anchor_height + maturity <= H_cutoff`.
 - If multiple eligible commitments exist for the same outpoint, the
   **earliest anchored valid control-bound** one takes precedence; later
@@ -293,7 +293,7 @@ is not eligible.
 
 Shield binds a *hash* of a PQ destination, not a specific signature
 scheme. The PQ output type is expected to come from community work on PQ
-signatures and output types (BIP-260-style hidden-key outputs combined
+signatures and output types (BIP-360-style hidden-key outputs combined
 with a PQ signature scheme). Candidate signature families under discussion
 include ML-DSA (FIPS 204), SLH-DSA (FIPS 205), and hash-based designs such
 as SHRINCS/Waystone. This document takes no position among them; a
@@ -360,8 +360,8 @@ system maturity.
   do not adopt those rules would continue to accept legacy spends, and
   the resulting chain-split and ticker questions are social, not
   something this document can settle.
-- Shield composes with BIP-260 (hidden-key outputs reduce future
-  exposure) and with BIP-261 (a sunset schedule supplies a natural
+- Shield composes with BIP-360 (hidden-key outputs reduce future
+  exposure) and with BIP-361 (a sunset schedule supplies a natural
   `H_cutoff`). It does not require either to be useful as a registry, but
   claims need *some* activating rule set.
 
@@ -412,7 +412,7 @@ format are provisional until the encoding is reviewed.
 
 ## Open Questions
 
-1. What are the canonical control-proof formats for script types BIP-222
+1. What are the canonical control-proof formats for script types BIP-322
    does not cover (bare P2PK, bare multisig, timelocked scripts), and can
    they be verified at claim time without trusting the claimant's
    software?
@@ -437,14 +437,14 @@ this work; listing a proposal here does not imply its authors endorse BQRP.
 
 - BIP-2, "Updated BIP Process":
   <https://github.com/bitcoin/bips/blob/master/bip-0002.mediawiki>
-- BIP-222, "Generic Signed Message Format":
+- BIP-322, "Generic Signed Message Format":
   <https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki>
-- BIP-240, "Schnorr Signatures for secp256k1" (tagged hashes):
+- BIP-340, "Schnorr Signatures for secp256k1" (tagged hashes):
   <https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki>
-- BIP-260, "Pay-to-Merkle-Root" — Hunter Beast, Ethan Heilman, and Isabel
+- BIP-360, "Pay-to-Merkle-Root" — Hunter Beast, Ethan Heilman, and Isabel
   Foxen Duke; draft merged into bitcoin/bips in February 2026:
   <https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki>
-- BIP-261, "Post Quantum Migration and Legacy Signature Sunset" — Jameson
+- BIP-361, "Post Quantum Migration and Legacy Signature Sunset" — Jameson
   Lopp et al.; draft, 2026:
   <https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki>
 - PACTs, "Provable Address-Control Timestamps" — Dan Robinson (Paradigm),

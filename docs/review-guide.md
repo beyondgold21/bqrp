@@ -155,7 +155,7 @@ All five are useful, but they require different responses.
 
 ## 5. Prior-art corrections
 
-BQRP explicitly builds on earlier work, including BIP-260, BIP-261, PACTs,
+BQRP explicitly builds on earlier work, including BIP-360, BIP-361, PACTs,
 Bitcoin Quantum Parachute, commit-and-reveal designs, rate-limit proposals,
 ES8, and Waystone/SHRINCS.
 

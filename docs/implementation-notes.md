@@ -92,7 +92,7 @@ python3 examples/regtest_smoke.py
 
 Honest limits: this script has **not** been run against a real Bitcoin
 Core node in CI (the CI environment has no `bitcoind`), and the control
-proof inside the demo commitment is a placeholder, not a BIP-222
+proof inside the demo commitment is a placeholder, not a BIP-322
 proof. It validates anchor transaction construction and confirmation
 plumbing only. It never touches mainnet and must never be pointed at
 real funds.
@@ -139,7 +139,7 @@ out explicitly, because BQRP deliberately avoids both:
    registration itself creates the quantum target it was meant to
    protect against. BQRP Shield commitments are salted hashes binding
    the outpoint, amount, destination descriptor hash, expiry, and the
-   *hash* of a control proof. The proof (for example a BIP-222
+   *hash* of a control proof. The proof (for example a BIP-322
    message signature) is revealed only at claim time, after the
    emergency, when the anchored commitment already proves it existed
    before the cutoff. Registration reveals neither the public key nor
