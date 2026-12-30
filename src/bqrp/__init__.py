@@ -57,7 +57,7 @@ from .registry import (
 )
 from .types import OutPoint
 
-__version__ = "0.1.0"
+__version__ = "0.3.0a1"
 
 __all__ = [
     "ArchiveCoin",
