@@ -10,7 +10,13 @@ No phase implies Bitcoin network consensus, BIP assignment, or activation.
 ## Guiding principles
 
 - Prefer orderly post-quantum migration over emergency recovery.
-- Keep Shield, Rescue, and Continuity independently reviewable.
+- Keep the two core modules, Shield and Rescue, independently reviewable.
+  Continuity is an appendix (independent research note — not part of the core
+  BQRP proposal (Shield + Rescue)): it does not claim an ability to identify
+  general quantum theft, only canary-grade decisive evidence could ever
+  justify excision, unknown or suspected transactions replay as legitimate by
+  default, and rejecting Continuity does not affect Shield or Rescue. No
+  Continuity milestone gates Shield or Rescue.
 - Reuse or interoperate with existing proposals where they are simpler or
   safer.
 - Publish test vectors and failure cases, not only success demonstrations.
@@ -21,7 +27,8 @@ No phase implies Bitcoin network consensus, BIP assignment, or activation.
 
 ## Phase 0 — Public research draft
 
-**Goal:** make the problem, modules, assumptions, and limitations reviewable.
+**Goal:** make the problem, core modules, appendix, assumptions, and
+limitations reviewable.
 
 Deliverables:
 
@@ -29,7 +36,8 @@ Deliverables:
 - modular specification;
 - threat model;
 - prior-art comparison;
-- separate Shield, Rescue, and Continuity module drafts;
+- separate Shield and Rescue core module drafts, plus the Continuity
+  appendix research note (not part of the core proposal);
 - non-normative state-machine toy and tests; and
 - explicit list of open questions.
 
@@ -37,7 +45,8 @@ Exit criteria:
 
 - reviewers can identify the exact claims BQRP makes and does not make;
 - prior-art omissions can be corrected publicly; and
-- each module can be criticized without accepting the others.
+- each core module can be criticized without accepting the other, and the
+  Continuity appendix can be rejected without affecting Shield or Rescue.
 
 ## Phase 1 — Adversarial design review
 
@@ -54,7 +63,8 @@ Review tracks:
 2. **Consensus and validation**
    - snapshot serialization;
    - claim-state transitions;
-   - replay classification and ordering;
+   - appendix-only Continuity replay classification and ordering (not a gate
+     for Shield or Rescue);
    - worst-case block validation cost;
    - mempool denial-of-service resistance.
 
@@ -82,12 +92,15 @@ Exit criteria:
 
 - major attacks are documented with mitigations or accepted residual risk;
 - duplicative mechanisms are removed or aligned with prior art; and
-- at least one module is judged worth prototyping in greater detail, or the
-  proposal is narrowed or abandoned.
+- at least one core module is judged worth prototyping in greater detail, or
+  the proposal is narrowed or abandoned. Continuity appendix review is
+  optional and never gates this exit criterion.
 
 ## Phase 2 — Byte-level specification and test vectors
 
-**Goal:** remove ambiguity from any module that survives Phase 1.
+**Goal:** remove ambiguity from any core module that survives Phase 1. The
+Continuity appendix is not byte-level standardized as part of the core
+proposal.
 
 Work items:
 
@@ -116,10 +129,14 @@ Prototype tracks:
 - Shield registration and batch-anchor verification;
 - wallet recovery-artifact creation, backup, and restore;
 - T1 commitment claims;
-- T2 seed-proof proving and verification benchmarks;
-- T3 commit-and-reveal under different attacker-speed assumptions;
+- T2 seed-proof proving and verification benchmarks, initially for the single
+  HD wallet profile in specification §9.5 (BIP-39 + BIP-32/44, path
+  `m/44'/0'/0'`);
+- T3 (non-normative / experimental) commit-and-reveal under different
+  attacker-speed assumptions;
 - Rescue snapshot and claim-state simulation;
-- Continuity replay over synthetic and historical transaction graphs; and
+- optionally, appendix-only Continuity replay over synthetic and historical
+  transaction graphs (not a gate for Shield or Rescue); and
 - worst-case validation and mempool simulations.
 
 At least two independent implementations should be developed for any format
@@ -162,16 +179,20 @@ Exit criteria:
 **Goal:** submit only mature, narrowly scoped changes through Bitcoin's open
 proposal process.
 
-Possible submissions could include:
+Possible core submissions could include:
 
 - a Shield commitment format (control-bound, enumerable anchors, batch data
   availability, challenge window);
-- a rescue-claim framework;
-- an emergency-freeze specification; or
-- a Continuity replay specification.
+- a rescue-claim framework; or
+- an emergency-freeze specification.
 
-Each should be submitted separately with rationale, backward-compatibility
-analysis, security considerations, reference implementation, and test vectors.
+Continuity is not a core submission candidate: it remains an appendix
+independent research note unless a future, separately argued proposal takes
+it up on its own. Rejecting Continuity does not affect Shield or Rescue.
+
+Each core submission should be submitted separately with rationale,
+backward-compatibility analysis, security considerations, reference
+implementation, and test vectors.
 
 BIP numbers are assigned through the BIP process. This repository must not
 claim a number before assignment.
@@ -201,7 +222,7 @@ Minimum questions before activation:
 
 If those questions cannot be answered, BQRP should remain dormant research.
 
-## Module-specific priorities
+## Core-module and appendix priorities
 
 ### Shield
 
@@ -220,21 +241,28 @@ If those questions cannot be answered, BQRP should remain dormant research.
   precise soft-fork formulation is proven.
 - Define trigger evidence and false-trigger handling.
 - Specify snapshot selection and serialization.
-- Benchmark T2 proving and verification.
-- Bound T4 so it cannot become centralized assignment.
+- Benchmark T2 proving and verification for its initial single HD wallet
+  profile (BIP-39 + BIP-32/44, path `m/44'/0'/0'`; see specification §9.5).
+- Keep T3 and T4 marked non-normative / experimental; bound T4 so it cannot
+  become centralized assignment if it is ever pursued.
 - Model claim volume, fees, and small balances.
 
-### Continuity
+### Appendix — Continuity (independent research note)
 
-- Define evidence grading: decisive excision only on cryptographic or
-  canary-grade evidence; dormancy/clustering are signals, not proof; unknown
-  transactions replay as legitimate.
+Appendix: independent research note — not part of the core BQRP proposal
+(Shield + Rescue). Nothing in this subsection gates Shield or Rescue, and
+rejecting Continuity does not affect either core module.
+
+- Keep the scope honest: Continuity does not claim an ability to identify
+  general quantum theft; only canary-grade decisive evidence could ever
+  justify excision; dormancy/clustering are signals, not proof; unknown or
+  suspected transactions replay as legitimate by default.
 - Define false-positive, appeal, and loss-allocation rules.
 - Prove replay cannot create duplicate value.
 - Handle coinbase, fees, timelocks, Lightning, and dependent transactions.
 - Quantify harm from classification errors in both directions.
-- Decide whether the module is legitimate enough to retain, versus ES8-style
-  settlement.
+- Decide whether the appendix is legitimate enough to retain at all, versus
+  ES8-style settlement or outright rejection.
 
 ## Stop conditions
 
@@ -245,9 +273,12 @@ shows that:
 - claim soundness depends on unrealistic cryptography or operations;
 - privacy loss is unacceptable;
 - validation costs cannot be bounded;
-- emergency governance cannot be constrained;
-- Continuity classification is too subjective for consensus; or
+- emergency governance cannot be constrained; or
 - the proposal distracts from more urgent orderly migration work.
+
+Separately, the Continuity appendix should be dropped if its classification
+is too subjective for consensus; dropping it does not affect Shield or
+Rescue and is not by itself a reason to abandon the core proposal.
 
 Publishing a negative result is a successful research outcome if it prevents an
 unsafe design from being adopted.

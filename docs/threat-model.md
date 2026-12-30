@@ -116,8 +116,10 @@ proceeds before the community recognizes a break.
 
 - Shield maturity and earliest-valid control-bound priority with challenge window;
 - canaries and monitoring for anomalous dormant-coin movement;
-- snapshot safety margin before earliest decisively evidenced theft;
-- Continuity classification and replay; and
+- snapshot safety margin before earliest canary-grade evidenced theft;
+- the Appendix A Continuity research note (specification §10; not part
+  of the core proposal, canary-grade evidence only, everything else
+  replayed as legitimate by default); and
 - freezing unprovable exposed coins instead of accepting legacy signatures.
 
 **Residual risk.** The first theft may never be identified. A snapshot that is
@@ -237,7 +239,10 @@ destinations, or later claims pooled funds for itself.
 
 **Mitigations.**
 
-- batch leaf data must be published or the root is ineligible;
+- batch leaf data must be published by the Clock 1 deadline (within
+  2,016 blocks after the anchor height, specification §8.4) or the root
+  is ineligible and loses priority; late publication does not cure
+  withholding, and customers may fall back to individual anchors;
 - customers receive inclusion proofs at registration time;
 - batch roots and liability commitments are public;
 - claim destinations are bound in customer commitments;
@@ -314,6 +319,52 @@ timelocked recovery, allowing counterparties to claim funds by timeout.
 **Residual risk.** Extending timelocks changes contract semantics and may create
 new theft paths. This area needs dedicated protocol review.
 
+### 6.13 Unobservable off-chain public-key exposure
+
+**Attack or accident.** A public key that has never appeared on-chain
+is nonetheless known to an attacker through off-chain channels: an
+extended public key (xpub) or wallet descriptor shared with a service,
+custodian or exchange records, backups, screenshots, or address
+histories disclosed to counterparties. The holder, and every verifier,
+classifies the output as "unexposed" because that is what chain data
+shows, while the attacker can already derive its private key.
+
+This is the mirror image of objective on-chain exposure — P2PK
+outputs, address reuse, and public keys revealed in scripts or
+witnesses — which any verifier can compute from public chain data
+alone (specification §6.1). Off-chain exposure is not computable from
+chain data, may be unknown to the holder, and cannot be enumerated by
+any consensus rule.
+
+**Policy and mitigations.**
+
+- Tier eligibility and freeze scope are based **only on observable
+  on-chain data plus independently provable evidence**. The protocol
+  must not assume off-chain exposure is knowable, and unverifiable
+  assertions about it neither expand the freeze nor grant or deny a
+  claim tier.
+- "Unexposed on-chain" is never treated as "safe". In particular, T3
+  commit-and-reveal is non-normative/experimental and limited
+  (specification §9.5): gated on derivation remaining slower than its
+  commit-and-reveal process, and disabled at minute-scale derivation,
+  precisely because an apparently unexposed key may already be known
+  off-chain.
+- Holders with uncertain exposure are guided, as operational advice
+  rather than a consensus input, toward T1 Shield registration, T2
+  where eligible, or migration to post-quantum outputs, instead of
+  relying on Class B status.
+- Wallets and services should minimize xpub/descriptor sharing and
+  warn that sharing one exposes every derived public key in that
+  account, including future addresses.
+
+**Residual risk.** Some Class B coins are already compromised in ways
+no rule can detect. If such a coin is claimed or spent by the attacker
+through a path that assumes an unexposed key, the protocol cannot
+distinguish that from legitimate use. Narrowing T3, preferring T1/T2,
+and honest wallet guidance reduce the exposed population; they do not
+make off-chain exposure observable, and any design that claims to
+classify it from chain data should be rejected.
+
 ## 7. Scenario analysis
 
 ### 7.1 Orderly migration succeeds
@@ -326,15 +377,19 @@ the preferred outcome.
 
 A canary or public demonstration proves key derivation. Rescue — likely a
 hard fork or new-chain coordination event, not a claimed soft fork — freezes
-exposed legacy spends, snapshot claims proceed by tier, and Continuity
-excises only decisively evidenced theft while replaying unknown transactions
-as legitimate. Losses concentrate in unprovable exposed coins and in theft
-that cannot be decisively evidenced.
+exposed legacy spends, and snapshot claims proceed by tier. (The
+Appendix A Continuity research note, if ever pursued separately, would
+excise only canary-grade evidenced theft while replaying everything
+else as legitimate by default; it makes no claim to identify general
+quantum theft and is not part of the core proposal.) Losses
+concentrate in unprovable exposed coins and in theft that cannot be
+decisively evidenced.
 
 ### 7.3 Secret breakthrough and delayed detection
 
 The attacker steals dormant coins before the community reacts. Snapshot choice
-and Continuity classification become contentious. Shield commitments created
+becomes contentious, and most secret theft will never be decisively
+evidenced at canary grade. Shield commitments created
 before the secret capability are valuable; later commitments may be attacker
 controlled.
 

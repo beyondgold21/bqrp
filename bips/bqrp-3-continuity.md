@@ -1,43 +1,58 @@
+> **APPENDIX — INDEPENDENT RESEARCH NOTE. NOT PART OF THE CORE BQRP
+> PROPOSAL (Shield + Rescue).** This document is not a core BQRP module and
+> is not a recommendation to adopt theft excision. Continuity does **not**
+> claim an ability to identify general quantum theft. Only canary-grade
+> decisive evidence could ever justify excision; unknown or suspected
+> transactions replay as legitimate by default. Rejecting Continuity does
+> not affect Shield or Rescue, and no part of Shield or Rescue depends on
+> this appendix.
+
 ```
 BIP: ?
-Layer: Consensus (research draft)
-Title: BQRP-3: Theft Excision and Transaction Replay
+Layer: Consensus (appendix research note)
+Title: Appendix BQRP-3: Continuity (Independent Research Note) — Theft Excision and Transaction Replay
 Authors: Sheng Yen Chen <yen@beyondgold21.com>
-Status: Draft
-Type: Specification
+Status: Draft (appendix research note; not part of core BQRP)
+Type: Informational
 Assigned: ?
 License: BSD-2-Clause
 Version: 0.1.0-dev (unreleased)
 ```
 
-> **Status note.** This is an unnumbered, BIP-style research draft maintained
-> by Beyondgold21 Co., Ltd. for public discussion. It has **not** been
-> submitted to the bitcoin/bips repository, has **not** been assigned a BIP
-> number, and must not be cited as an assigned BIP. A `Discussion:` field
-> will be added only when a real bitcoin-dev or Delving Bitcoin thread
-> exists. Dependencies on other proposals are explained in the text;
-> listing them does not imply their authors endorse BQRP. This draft does
-> **not** claim soft-fork compatibility: as specified, Continuity is part
-> of a likely hard fork / new chain requiring explicit social
-> coordination, unless a soft-fork formulation is proven.
+> **Status note.** Appendix: independent research note — not part of the
+> core BQRP proposal (Shield + Rescue). This is an unnumbered, BIP-style
+> research note maintained by Beyondgold21 Co., Ltd. for public discussion.
+> It has **not** been submitted to the bitcoin/bips repository, has **not**
+> been assigned a BIP number, and must not be cited as an assigned BIP. A
+> `Discussion:` field will be added only when a real bitcoin-dev or Delving
+> Bitcoin thread exists. Dependencies on other proposals are explained in
+> the text; listing them does not imply their authors endorse BQRP. This
+> note does **not** claim soft-fork compatibility: if Continuity were ever
+> adopted independently, it would likely be a hard fork / new chain
+> requiring explicit social coordination, unless a soft-fork formulation
+> is proven. Rejecting Continuity does not affect Shield or Rescue.
 
 ## Abstract
 
-This document specifies BQRP-3 "Continuity", the ledger-continuity layer of
-the Bitcoin Quantum Recovery Protocol. If a quantum break forces an
-emergency snapshot (BQRP-2), the period between the snapshot height
-`H_snap` and emergency activation `H_act` will contain a mixture of
-legitimate commerce and quantum theft, most of which will be *suspected*
-rather than *proven*. Continuity therefore grades evidence: **decisive
-excision applies only to cryptographic/canary-grade proven theft** (and
-its descendants), while **suspected theft identified by heuristics, and
-everything unknown, is treated as legitimate for replay**. Heuristics are
-not proof and MUST NOT be a basis for rewriting history. The goals are to
-preserve transaction finality for honest users, deny the attacker the
-proceeds of *proven* theft, and keep the 21 million supply cap and
-ownership continuity intact. "Lossless" means balance-preserving before
-fees and costs, and only for qualifying owners. Unprovable exposed coins
-remain frozen under BQRP-2 tier T5; Continuity never reallocates them.
+This appendix is an independent research note on BQRP-3 "Continuity". It is
+not part of the core BQRP proposal (Shield + Rescue), does not specify a
+core module, and is not a recommendation to adopt theft excision. If a
+quantum break forces an emergency snapshot (BQRP-2), the period between the
+snapshot height `H_snap` and emergency activation `H_act` will contain a
+mixture of legitimate commerce and quantum theft, most of which will be
+*suspected* rather than *proven*. Continuity does **not** claim an ability
+to identify general quantum theft. It therefore grades evidence: **only
+canary-grade decisive evidence could ever justify excision** (of that
+transaction and its descendants), while **unknown or suspected transactions
+replay as legitimate by default**. Heuristics are not proof and MUST NOT be
+a basis for rewriting history. The hypothetical goals, if this appendix
+were ever taken up independently, would be to preserve transaction finality
+for honest users, deny the attacker the proceeds of *proven* theft, and keep
+the 21 million supply cap and ownership continuity intact. "Lossless" means
+balance-preserving before fees and costs, and only for qualifying owners.
+Unprovable exposed coins remain frozen under BQRP-2 tier T5; Continuity
+never reallocates them. Rejecting Continuity does not affect Shield or
+Rescue.
 
 ## Copyright
 
@@ -52,21 +67,24 @@ channel update, and off-chain delivery in the window, creating double-spend
 disputes far beyond the theft itself — and it still would not restore
 ownership, because the attacker retains derived keys on the rewound chain.
 
-The alternative is surgical — but only where surgery is justified by
-proof. Theft by a quantum attacker may have observable structure: it
-spends exposed-key outputs, often long-dormant ones, to fresh destination
-clusters, in patterns correlated with the break. That structure is
-*suspicion*, not proof: honest owners also move dormant coins, especially
-during a public quantum scare. Heuristic classification therefore MUST
-NOT decide excision. Only cryptographic/canary-grade evidence (defined
-below) can decisively excise a transaction and its descendants;
-everything else — suspected, unknown, unclassifiable — is treated as
-legitimate for replay. This means some real theft will be replayed. That
-is the stated price of not building a general history-editing power.
+The alternative explored in this appendix is surgical — but only where
+surgery is justified by proof. Continuity does not claim an ability to
+identify general quantum theft. Theft by a quantum attacker may have
+observable structure: it spends exposed-key outputs, often long-dormant
+ones, to fresh destination clusters, in patterns correlated with the break.
+That structure is *suspicion*, not proof: honest owners also move dormant
+coins, especially during a public quantum scare. Heuristic classification
+therefore MUST NOT decide excision. Only canary-grade decisive evidence
+(defined below) could ever justify excising a transaction and its
+descendants; everything else — suspected, unknown, unclassifiable — replays
+as legitimate by default. This means some real theft will be replayed. That
+is the stated price of not building a general history-editing power, and it
+is a reason reviewers may reject this appendix outright, without affecting
+Shield or Rescue.
 
-Continuity's mechanisms are **not novel** individually, and this draft
-does not claim otherwise. It builds on the same prior art as its
-companion drafts: BIP-360 (P2MR; Hunter Beast, Ethan Heilman, Isabel
+Continuity's mechanisms are **not novel** individually, and this appendix
+does not claim otherwise. It builds on the same prior art as the core
+Shield and Rescue drafts: BIP-360 (P2MR; Hunter Beast, Ethan Heilman, Isabel
 Foxen Duke, draft merged February 2026), BIP-361 (sunset/rescue framing;
 Jameson Lopp et al., draft 2026), PACTs (Dan Robinson, 2026-05-01),
 Bitcoin Quantum Parachute (Ali Mizani, Delving Bitcoin 3958, 2026-12-22),
@@ -80,11 +98,18 @@ Continuity's narrower claim is the evidence-graded classification-and-
 replay procedure and its guardrails. Prior-art corrections are solicited;
 see the repository's contributing guide.
 
-## Specification
+## Specification (appendix research note; hypothetical rules)
+
+This section describes hypothetical rules for the appendix only. It is not
+part of the core BQRP proposal (Shield + Rescue), imposes no requirements
+on Shield or Rescue implementations, and would bind no one unless a future,
+separately argued proposal adopted Continuity independently. Rejecting
+Continuity does not affect Shield or Rescue.
 
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
 "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this
-document are to be interpreted as described in RFC 2119.
+document are to be interpreted as described in RFC 2119, within that
+hypothetical appendix scope only.
 
 All parameters and classification thresholds are **provisional** and exist
 to be argued with, not deployed as-is.
@@ -105,10 +130,10 @@ to be argued with, not deployed as-is.
 Each transaction in `(H_snap, H_act]` MUST be classified by deterministic,
 public, reproducible rules into exactly one evidence grade:
 
-- **Decisive (cryptographic/canary-grade proven theft)**: the transaction
-  is proven to be quantum theft by evidence anyone can verify, limited to
-  criteria such as: it spends a quantum canary output whose private key
-  no party is supposed to know; it is accompanied by a verifiable
+- **Decisive (canary-grade decisive evidence of theft)**: the transaction
+  is proven to be quantum theft by canary-grade evidence anyone can verify,
+  limited to criteria such as: it spends a quantum canary output whose
+  private key no party is supposed to know; it is accompanied by a verifiable
   key-derivation proof for the spent output; or it spends an output
   created by a decisive-theft transaction (contamination, below). Only
   decisive transactions may be excised. The activating rules MUST
@@ -236,7 +261,7 @@ consensus decision from adopting Continuity.
 **Why excision instead of rollback?** Rollback punishes everyone in the
 window to punish the attacker, and still leaves the attacker holding
 derived keys. Excision-plus-replay confines decisive rewriting to
-transactions proven to be theft by cryptographic/canary-grade evidence,
+transactions proven to be theft by canary-grade decisive evidence,
 preserving finality for the honest majority of activity — and, by the
 same rule, for suspected-but-unproven theft.
 
@@ -247,14 +272,17 @@ dormant coins during a scare. Deterministic public criteria, burden of
 proof on excision, treating suspected and unknown as legitimate, and a
 pre-activation appeal window are guardrails against mission creep. They
 also mean some real theft will be replayed as legitimate; that is the
-price of not building a general history-editing power, and this draft
-pays it openly.
+price of not building a general history-editing power, and this appendix
+pays it openly. Continuity does not claim an ability to identify general
+quantum theft.
 
 **Why replay instead of snapshot-only?** Snapshot-only recovery (BQRP-2
-without Continuity) forces every post-snapshot legitimate recipient to
-re-establish their position through claims, and breaks chains of honest
-payments. Replay preserves those positions automatically where inputs are
-clean.
+without Continuity) is the core-proposal default; rejecting this appendix
+leaves Shield and Rescue unaffected. Snapshot-only recovery forces every
+post-snapshot legitimate recipient to re-establish their position through
+claims, and breaks chains of honest payments. Replay would preserve those
+positions automatically where inputs are clean, which is the only benefit
+this appendix claims to explore.
 
 **Supply and neutrality.** Excision removes theft *proceeds*, not coins
 from existence: stolen inputs return to snapshot ownership for claiming,
@@ -263,11 +291,14 @@ cap and the issued-supply accounting are preserved exactly.
 
 ## Backwards Compatibility
 
-- Continuity is part of an emergency package (with BQRP-2) that restricts
-  previously valid spends and redefines the UTXO set transition at
-  activation. As specified it is **likely a hard fork / new chain
-  requiring explicit social coordination**, unless a soft-fork formulation
-  is proven; this draft does not claim soft-fork compatibility.
+- Continuity is an appendix research note, not part of the core BQRP
+  proposal (Shield + Rescue) and not part of any core emergency package.
+  Rejecting Continuity does not affect Shield or Rescue. If it were ever
+  adopted independently, it would restrict previously valid spends and
+  redefine the UTXO set transition at activation, and would **likely be a
+  hard fork / new chain requiring explicit social coordination**, unless a
+  soft-fork formulation is proven; this appendix does not claim soft-fork
+  compatibility.
   Non-adopting nodes follow a different chain; adoption is a
   social-consensus decision for node operators, miners, exchanges, and
   users, and ticker outcomes are outside this document's control.
@@ -276,8 +307,8 @@ cap and the issued-supply accounting are preserved exactly.
   record is public data designed for that purpose.
 - Continuity is unnecessary if migration completes before any break
   (the BIP-361 path) or if a break is detected before any theft occurs.
-  It is insurance for the messy middle case, and should be reviewed as
-  such.
+  At most it explores insurance for the messy middle case, and should be
+  reviewed — and may be rejected — as an appendix only.
 
 ## Reference Implementation
 
@@ -292,7 +323,7 @@ real chain data to label real transactions.
 
 - **False-positive excision.** Misclassifying an honest spend as decisive
   theft confiscates by algorithm. Decisive criteria are therefore limited
-  to cryptographic/canary-grade evidence, enumerated exhaustively, public,
+  to canary-grade decisive evidence, enumerated exhaustively, public,
   and subject to pre-activation publication and appeal with owner
   counter-evidence. Heuristic ("suspected") classification must never be
   promoted to decisive by threshold tuning; if a future proposal wants
@@ -303,8 +334,9 @@ real chain data to label real transactions.
   criteria will simply avoid them: theft that never touches a canary and
   publishes no derivation proof is at most "suspected" and replays as
   legitimate. Continuity therefore captures only proven theft and its
-  descendants; it does not guarantee capture of theft in general, and
-  must not be sold as doing so. Claims under BQRP-2 are the backstop for
+  descendants; it does not claim an ability to identify general quantum
+  theft, does not guarantee capture of theft in general, and must not be
+  sold as doing so. Claims under BQRP-2 are the backstop for
   snapshot owners, and freeze/rate-limit proposals (BIP-361, Hourglass,
   ES8) address the unproven-theft problem differently.
 - **Governance capture.** Whoever writes classification criteria wields
@@ -323,27 +355,30 @@ real chain data to label real transactions.
 - **Finality expectations.** Even the *existence* of an excision procedure
   weakens the social expectation that confirmed transactions are final.
   That cost is real, applies in normal times, and must be weighed against
-  the emergency benefit. This draft's position is that a narrow,
-  evidence-gated procedure is preferable to an improvised rollback under
-  crisis pressure — reviewers may reasonably disagree.
+  the emergency benefit. This appendix only asks whether a narrow,
+  evidence-gated procedure could ever be preferable to an improvised
+  rollback under crisis pressure — reviewers may reasonably disagree and
+  reject Continuity without affecting Shield or Rescue.
 
 ## Open Questions
 
-1. What is the exhaustive list of decisive (cryptographic/canary-grade)
-   criteria, and can each be verified from public data alone? How are
-   staged "derivation proofs" and compromised canary ceremonies excluded?
-2. What appeal window and counter-evidence standard apply before
+1. Should this appendix be retained at all, or rejected in favour of
+   snapshot-only recovery (Shield + Rescue, unaffected either way)?
+2. What is the exhaustive list of canary-grade decisive criteria, and can
+   each be verified from public data alone? How are staged "derivation
+   proofs" and compromised canary ceremonies excluded?
+3. What appeal window and counter-evidence standard apply before
    activation, and who bears false-positive and contamination losses?
-3. How long can the `(H_snap, H_act]` window be before replay becomes
+4. How long can the `(H_snap, H_act]` window be before replay becomes
    impractical or classification unreliable?
-4. How should Lightning channel states and other off-chain contracts that
+5. How should Lightning channel states and other off-chain contracts that
    settled during the window be treated when their on-chain anchors are
    excised or contaminated?
-5. Should excision require a supermajority signaling threshold beyond
+6. Should excision require a supermajority signaling threshold beyond
    normal activation, given its history-editing character?
-6. Can classification be made privacy-preserving (e.g. proving correct
+7. Can classification be made privacy-preserving (e.g. proving correct
    classification without publishing cluster analysis)?
-7. Is there a sunset after which Continuity rules can never be invoked,
+8. Is there a sunset after which Continuity rules can never be invoked,
    to bound the finality cost in normal times?
 
 ## References
@@ -394,4 +429,5 @@ this work; listing a proposal here does not imply its authors endorse BQRP.
 - RFC 2119, "Key words for use in RFCs to Indicate Requirement Levels":
   <https://www.rfc-editor.org/rfc/rfc2119>
 - BQRP-1 (Pre-Commitment Recovery Registry) and BQRP-2 (Emergency Freeze
-  and Snapshot Claims), companion drafts in this repository.
+  and Snapshot Claims), the core Shield and Rescue drafts in this
+  repository. This appendix is not part of that core proposal.

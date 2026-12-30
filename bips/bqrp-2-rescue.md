@@ -170,11 +170,14 @@ than crisis programming.
 - The UTXO set at `H_snap` is serialized canonically; its Merkle root is
   committed in the activation block so light clients can verify claim
   eligibility.
-- Transactions between `H_snap` and `H_act` are handled by BQRP-3
-  (selective excision and replay). Rescue alone, without BQRP-3, treats
-  the snapshot as authoritative and leaves post-snapshot legitimate
-  activity to be re-established by claims — a worse outcome that BQRP-3
-  exists to avoid.
+- Transactions between `H_snap` and `H_act` are outside Rescue proper.
+  BQRP-3 (selective excision and replay) is an independent research
+  note (specification Appendix A, §10), **not part of the core
+  proposal**: it makes no claim to identify general quantum theft,
+  treats only canary-grade evidence as decisive, and replays
+  everything else as legitimate by default. Rescue alone treats the
+  snapshot as authoritative and leaves post-snapshot legitimate
+  activity to be re-established by claims.
 
 ### Claim tiers
 
@@ -197,7 +200,7 @@ chain_id_internal || len(snapshot_root) || snapshot_root ||
 len(activation_id) || activation_id || len(txid_internal) ||
 txid_internal || len(vout_u32) || vout_u32)`, where `chain_id_internal`
 and `txid_internal` are internal byte order (display hex reversed) and
-`vout_u32` is the 4-byte little-endian output index. The amount is
+`vout_u32` is the 4-byte big-endian output index. The amount is
 excluded so inconsistent amount claims cannot mint distinct nullifiers
 for the same outpoint. The nullifier is recorded on
 claim to prevent double-claims. Claim amount equals snapshot amount minus
@@ -215,17 +218,31 @@ Batch claims of many UTXOs under one proof SHOULD be supported.
   only trustless tier that works for exposed-key coins without seed
   knowledge.
 - **T2 — Zero-knowledge seed proof.** The claimant proves knowledge of
-  BIP-39 entropy (and passphrase, if any) deriving, via standard BIP-32
-  HD derivation paths (for example BIP-44-style account paths), the key controlling the snapshot output, bound to the PQ
-  destination and nullifier — without revealing the seed. An attacker who
-  derived only the leaf private key cannot produce this proof. The proof
-  system MUST have transparent setup and post-quantum soundness
-  (hash-based/STARK-class). Current prototypes are expensive (tens of
-  seconds, megabyte-scale proofs), so batch aggregation and per-block
-  verification weight limits are REQUIRED to prevent DoS. T2 needs years
-  of public circuit review before activation; a circuit bug would allow
-  forged claims.
-- **T3 — Commit-reveal for unexposed keys.** For outputs whose public key
+  seed material deriving the key controlling the snapshot output, bound
+  to the PQ destination and nullifier — without revealing the seed. An
+  attacker who derived only the leaf private key cannot produce this
+  proof. **Initial scope is exactly one verifiable HD profile:** a
+  **BIP-39 mnemonic of 12 or 24 words**, with the **optional BIP-39
+  passphrase explicitly excluded** (the seed is derived with the empty
+  passphrase), and **BIP-32 derivation at the BIP-44 legacy path
+  `m/44'/0'/0'/0/i`**, where `i` is the non-hardened address index
+  (permitted range a provisional circuit parameter). Everything else
+  is out of initial scope, however common: 15-, 18-, and 21-word
+  mnemonics; passphrase-protected seeds; other accounts or the change
+  branch (`m/44'/0'/0'/1/i`); SegWit and Taproot derivation paths;
+  other wallet seed formats (for example Electrum or SLIP-39); raw
+  private keys; and multisig policies. Such holders must use another
+  tier or remain unclaimable under initial T2. Additional profiles may
+  be added only as separately specified, separately audited
+  statements; a generic "any HD wallet" T2 claim MUST NOT be accepted.
+  The proof system MUST have transparent setup and post-quantum
+  soundness (hash-based/STARK-class). Current prototypes are expensive
+  (tens of seconds, megabyte-scale proofs), so batch aggregation and
+  per-block verification weight limits are REQUIRED to prevent DoS. T2
+  needs years of public circuit review before activation; a circuit
+  bug would allow forged claims.
+- **T3 — Commit-reveal for unexposed keys (non-normative /
+  experimental).** For outputs whose public key
   was never revealed: first anchor a commitment binding the **full claim
   context** — snapshot root, activation/fork identifier, genesis hash,
   outpoint, snapshot amount, snapshot `scriptPubKey` hash, PQ destination
@@ -237,8 +254,15 @@ Batch claims of many UTXOs under one proof SHOULD be supported.
   replayed or re-pointed across outpoints, snapshots, or forks. An
   attacker who derives the key after reveal cannot change the buried
   destination. T3 is valid only while derivation is slower than
-  confirmation (Q1/Q2) and MUST be disabled at Q3.
-- **T4 — Custodian / multisig attestation (restricted fallback).** Only
+  confirmation (Q1/Q2) and MUST be disabled at Q3. "Unexposed" here can
+  only mean unexposed on-chain: off-chain exposure (shared xpubs,
+  custodian records, backups, screenshots) is unobservable, tier
+  eligibility and freeze scope MUST rest only on observable on-chain
+  data plus independently provable evidence, and unexposed-on-chain
+  MUST NOT be treated as safe (specification §6.1). That is a further
+  reason T3 is non-normative and experimental, not a core tier.
+- **T4 — Custodian / multisig attestation (non-normative /
+  experimental; restricted fallback).** Only
   for publicly identifiable custodial UTXOs (exchanges, ETF custodians)
   and multisig outputs with at least one uncompromised key. The custodian
   signs the claim with a PQ key and publishes liability proofs (e.g. a
@@ -267,6 +291,23 @@ height is at or before `expiry_height`, the T1 claim may be presented at
 any later height with no deadline. If `expiry_height` passes before any
 emergency cutoff, the commitment lapses and the holder must renew it;
 an expired-before-cutoff commitment confers no T1 rights.
+
+**Claim competition.** When multiple tiers claim the same outpoint,
+precedence is T1 (earliest valid control-bound commitment with
+publicly available data) over T2 over T3 over T4, and within a tier
+the earliest valid claim wins; invalid claims block nothing. Claims
+are provisional during a competition window (the T1 claim challenge
+window; provisionally the same 2,016 blocks from recording for
+T2–T4), during which a higher-precedence valid claim supersedes. The
+nullifier is consumed only at finalization, exactly one claim per
+outpoint/snapshot/fork ever finalizes, and a finalized claim cannot
+be superseded. Rejected or superseded claims release their pending
+nullifier and eligible re-claim is permitted; revocation of a Shield
+commitment is recognized only before `H_cutoff` and never after the
+snapshot, and a destination change is a new commitment. Tie-breaking
+(earlier anchor height, then anchor txid lexicographic) and full
+deadline/re-claim rules are specified in specification §9.7 and are
+provisional.
 
 ### Underspecified state transition
 
@@ -314,9 +355,10 @@ ready on day one. A freeze that ships first caps the damage; claims can
 open weeks or months later without additional loss.
 
 **Snapshot over rollback.** A snapshot restores *balances* without
-pretending history did not happen. Combined with BQRP-3's replay of
-legitimate post-snapshot transactions, it preserves finality for honest
-commerce while denying the attacker the proceeds of theft.
+pretending history did not happen. Whether legitimate post-snapshot
+transactions could additionally be replayed is the subject of the
+BQRP-3 research note (Appendix A), which is not part of this core
+proposal and on which Rescue does not depend.
 
 **Tiered proof instead of one mechanism.** No single proof covers exposed
 P2PK coins, HD-wallet coins, unexposed hashed addresses, and custodial

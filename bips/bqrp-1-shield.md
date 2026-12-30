@@ -246,20 +246,41 @@ is not eligible.
   the batch — but a root alone is **not sufficient**:
   - **Data availability.** The full batch contents (the commitment list,
     or data sufficient to reconstruct every leaf and inclusion path)
-    MUST be publicly available before the challenge window closes, in a
-    form any third party can fetch and archive. If batch data is
-    withheld or becomes unavailable, commitments in that batch are
-    ineligible: a claim path that depends on a custodian's continued
-    cooperation is not a recovery guarantee.
-  - **Anchor data-availability window.** For a provisional 2,016 blocks
-    (~2 weeks) after the anchor height — clock 1, distinct from the
-    claim challenge window that starts when a T1 claim is recorded —
-    anyone may challenge an anchor's
-    well-formedness or a batch's data availability. Anchors under a
-    sustained, unresolved data-availability challenge MUST NOT be treated
-    as eligible. The challenge mechanism itself (on-chain, social, or
-    purely evidentiary at claim time) is an open question; the
-    requirement that batch data be public and checkable is not.
+    MUST be publicly available, in a form any third party can fetch and
+    archive. If batch data is withheld or becomes unavailable,
+    commitments in that batch are ineligible: a claim path that depends
+    on a custodian's continued cooperation is not a recovery guarantee.
+  - **Publication deadline (clock 1).** The batch operator MUST publish
+    the complete, ordered leaf set — sufficient for any third party to
+    recompute the anchored root and derive every inclusion path — no
+    later than the close of the anchor data-availability window: within
+    a provisional **2,016 blocks (~2 weeks) after the anchor height**.
+    Clock 1 is distinct from the claim challenge window (clock 2),
+    which starts only when a T1 claim is recorded. Publication after
+    the deadline does not cure withholding retroactively: the batch is
+    ineligible and its leaves acquire no priority from that anchor,
+    however early it was anchored. Operators SHOULD publish at or
+    before anchoring, and MUST give each registrant their inclusion
+    proof and enough leaf data to verify inclusion and to re-publish
+    or fall back without the operator's further cooperation. Leaf data
+    must remain retrievable, or archived by independent parties, at
+    least until the commitments it contains can no longer be relied
+    upon.
+  - **Data-availability challenges.** During clock 1, anyone may
+    challenge an anchor's well-formedness or a batch's data
+    availability. Anchors under a sustained, unresolved
+    data-availability challenge MUST NOT be treated as eligible. The
+    challenge mechanism itself (on-chain, social, or purely evidentiary
+    at claim time) is an open question; the requirement that batch
+    data be public, on time, and checkable is not.
+  - **Fallback individual anchor path.** A holder whose batch operator
+    withholds leaf data, or whose batch misses the publication
+    deadline, MAY anchor the same commitment individually (above). The
+    individual anchor has its own anchor height: maturity and priority
+    run from that later height, not from the failed batch anchor, and
+    the commitment must still mature before `H_cutoff`. Wallets SHOULD
+    monitor batch publication and warn holders while re-anchoring can
+    still mature.
 - Anchoring MUST NOT move the legacy UTXO itself; registration is
   non-custodial and does not change spendability under current rules.
   Shield therefore requires **no consensus change to start using** as a
@@ -267,30 +288,41 @@ is not eligible.
   are honored under BQRP-2, and that step is likely a hard fork / new
   chain requiring explicit social coordination unless a soft-fork
   formulation is proven (see BQRP-2).
-- **Indexing burden.** Public enumerability has a real cost that this
-  draft does not hide: every indexer that wants to verify precedence must
-  scan all anchors, store every commitment (and, for batches, the batch
-  data), and track expiry and precedence per outpoint indefinitely.
-  Anchor spam is bounded only by transaction fees. Whether full nodes
+- **Indexing burden and anti-spam.** Public enumerability has a real
+  cost that this draft does not hide: every indexer that wants to
+  verify precedence must scan all anchors, store every commitment
+  (and, for batches, the batch data), and track expiry and precedence
+  per outpoint indefinitely. The control-proof requirement makes junk
+  commitments ineligible, but ineligibility is only established at
+  claim time; junk still costs indexers scanning and storage in the
+  meantime. The anti-spam price is therefore the anchor transaction
+  fee, aided by the fixed magic/format that lets indexers filter
+  cheaply — economic pricing, not elimination. Whether full nodes
   should index the registry, or only specialized indexers with
-  fraud-proof-style challenges, and how anchor fees price this externality,
-  are open questions. Designs that pretend the registry is free to track
-  should not be trusted.
+  fraud-proof-style challenges, and how anchor fees price this
+  externality, are open questions. Designs that pretend the registry
+  is free to track should not be trusted. See "Denial of service" under
+  Security Considerations.
 
 ### Eligibility and precedence
 
 - A commitment is eligible only if it is valid (control-bound, per
   "Control binding"), its anchor is publicly enumerable, any batch data
-  is publicly available, its challenge window has elapsed without a
-  sustained challenge, and it is mature at the applicable cutoff height
+  was published by the clock 1 deadline (within 2,016 blocks after the
+  anchor height) and remains available or archived, its
+  data-availability window has elapsed without a sustained challenge,
+  and it is mature at the applicable cutoff height
   `H_cutoff` defined by the activating rules (for example, a sunset phase
   boundary as in BIP-361, or an emergency activation height as in
   BQRP-2): `anchor_height + maturity <= H_cutoff`.
 - If multiple eligible commitments exist for the same outpoint, the
-  **earliest anchored valid control-bound** one takes precedence; later
-  commitments for that outpoint MUST be ignored for claim purposes, and
-  invalid (non-control-bound) commitments MUST be ignored entirely —
-  they neither win nor block. This is the core anti-front-running and
+  **earliest valid control-bound commitment with publicly available
+  data** takes precedence; later commitments for that outpoint MUST be
+  ignored for claim purposes, and invalid (non-control-bound)
+  commitments, and commitments in batches whose leaf data was withheld
+  past the clock 1 deadline, MUST be ignored entirely — they neither
+  win nor block, and late publication does not restore a withheld
+  batch's priority. This is the core anti-front-running and
   anti-griefing rule: a griefer cannot register for outputs they do not
   control, and an attacker who derives a key after a break cannot
   register a competing commitment that outranks the owner's earlier
@@ -299,8 +331,15 @@ is not eligible.
   void automatically; no revocation transaction is needed.
 - A holder MAY register a newer commitment to rotate destinations, but
   reviewers should note the tension: earliest-valid precedence means
-  rotation only helps if the earlier commitment expires or the UTXO moves
-  first. Wallet UX for rotation is an open question.
+  rotation only helps if the earlier commitment expires, is validly
+  revoked before `H_cutoff`, or the UTXO moves first. A destination
+  change is a new commitment; it does not amend the old one.
+  Supersession, renewal, and revocation are recognized only before
+  `H_cutoff`, by an anchored, control-bound record referencing the
+  commitment replaced; **no revocation is recognized after the
+  snapshot**, when a legacy-key revocation is indistinguishable from
+  an attacker's. Wallet UX for rotation is an open question. Claim
+  competition across tiers is specified in specification §9.7.
 
 ### Algorithm agility
 
@@ -414,6 +453,37 @@ format are provisional until the encoding is reviewed.
   Script types without a specified control-proof format are the weak
   spot: they must remain ineligible rather than accepting weaker proofs
   that reintroduce griefing.
+- **Denial of service.** The registry's DoS surface is priced, not
+  eliminated, and this draft states the residual risks plainly:
+  - *Junk anchors.* Anyone can anchor enumerable hashes naming other
+    people's coins. Control binding makes them ineligible and unable to
+    block, but indexers must still scan and store them; anchor fees are
+    the anti-spam price, and a wealthy attacker can still inflate
+    indexer state, while fees high enough to deter spam may price out
+    small holders.
+  - *Batch leaf withholding.* An operator can anchor a root and then
+    withhold leaf data, stranding registrants. The clock 1 publication
+    deadline, loss of priority for withheld batches, registrant-held
+    inclusion data, and the fallback individual anchor path mitigate
+    this; but fallback re-anchoring must still mature before
+    `H_cutoff`, and long-term archiving of published leaf data depends
+    on independent archivers.
+  - *Challenge-window flooding.* Attackers can file many invalid
+    challenges against provisional claims during clock 2. A challenge
+    must present a full earlier commitment opening, control proof, and
+    anchor reference with available data to supersede; cheap checks
+    (anchor height, data availability, hash match) SHOULD run before
+    expensive proof verification, challenges SHOULD be deduplicated by
+    commitment identity, and challenge transactions SHOULD be priced by
+    fee/weight. Residual risk: plausible-looking challenges still cost
+    verification, and pricing challenges too high deters legitimate
+    challengers, which is itself a security failure.
+  - *Indexer burden.* Enumerating anchors, archiving batch data, and
+    tracking provisional claims, revocations, and expiries is a
+    decades-long obligation. If only a few indexers discharge it,
+    precedence verification centralizes in practice even though the
+    rules are permissionless. Bounded batch sizes and leaf-data
+    formats remain to be specified.
 - **Privacy leakage via timing.** Anchoring immediately after receiving
   funds may correlate the anchor transaction with the UTXO. Batching and
   delayed anchoring reduce this.
@@ -436,8 +506,8 @@ format are provisional until the encoding is reviewed.
    signature schemes should it support at launch?
 5. How is batch data availability enforced in practice — who archives
    batch contents, how are challenges raised and resolved within the
-   provisional 2,016-block anchor data-availability window, and what happens to customers of a
-   custodian that withholds data?
+   provisional 2,016-block clock 1 publication deadline, and what
+   happens to customers of a custodian that withholds data past it?
 6. Who bears the indexing burden of a publicly enumerable registry, and
    should anchor fees or formats price that externality?
 7. Does the registry need an explicit expiry/renewal protocol, or is

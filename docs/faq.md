@@ -7,13 +7,28 @@ preserving provable Bitcoin ownership if quantum computers or another
 cryptanalytic breakthrough can derive secp256k1 private keys from exposed
 public keys before Bitcoin completes a post-quantum upgrade.
 
-It has three modules:
+It has two core modules plus an appendix:
 
-- **Shield:** record recovery evidence before an emergency;
-- **Rescue:** freeze exposed legacy spends and process snapshot claims; and
-- **Continuity:** evidence-graded handling of suspected theft — decisive
-  excision only on cryptographic or canary-grade evidence — and replay of
-  other transactions instead of rolling back the whole chain.
+- **Shield (core):** record recovery evidence before an emergency; and
+- **Rescue (core):** freeze exposed legacy spends and process snapshot claims.
+
+**Appendix: Continuity (independent research note — not part of the core
+BQRP proposal (Shield + Rescue)).** Continuity explores evidence-graded
+handling of suspected theft and replay instead of rolling back the whole
+chain. It does **not** claim an ability to identify general quantum theft;
+only canary-grade decisive evidence could ever justify excision, and unknown
+or suspected transactions replay as legitimate by default. Rejecting
+Continuity does not affect Shield or Rescue.
+
+## Is Continuity part of the core BQRP proposal?
+
+No. Continuity is an appendix: an independent research note, not part of the
+core BQRP proposal (Shield + Rescue). It does not claim an ability to
+identify general quantum theft. Only canary-grade decisive evidence could
+ever justify excision; unknown or suspected transactions replay as legitimate
+by default, because dormancy, clustering, and timing are signals, not proof.
+Shield and Rescue stand or fall on their own: rejecting Continuity does not
+affect Shield or Rescue.
 
 ## Is BQRP active on Bitcoin?
 
@@ -39,10 +54,13 @@ unless recovery requires stronger evidence.
 
 A rollback would also invalidate legitimate payments, exchange settlement,
 Lightning activity, and off-chain delivery made in reliance on confirmed
-transactions. BQRP instead proposes snapshot claims and, optionally, selective
-evidence-graded excision: only decisively evidenced theft is removed;
-unknown transactions are replayed as legitimate, because dormancy and
-clustering are signals, not proof.
+transactions. Core BQRP instead proposes snapshot claims. The separate
+Continuity appendix — not part of the core proposal — explores selective
+evidence-graded excision: only canary-grade decisive evidence could ever
+justify excision, and unknown or suspected transactions replay as legitimate
+by default, because dormancy and clustering are signals, not proof.
+Continuity does not claim an ability to identify general quantum theft, and
+rejecting it does not affect Shield or Rescue.
 
 ## Why is a private-key signature not enough?
 
@@ -117,7 +135,7 @@ or lock the coin under current Bitcoin rules.
 That also means registration alone provides no protection unless a future
 consensus rule recognizes the commitment.
 
-## What is a seed-knowledge proof?
+## What is a seed-knowledge proof (claim tier T2)?
 
 Many wallets derive keys from a seed phrase or seed material. A quantum
 attacker who derives one leaf private key should not learn the seed.
@@ -126,15 +144,22 @@ A zero-knowledge proof could show that the claimant knows seed material that
 derives the relevant key, without revealing the seed. The proof would also bind
 the claim destination so it cannot be copied and redirected.
 
+T2's initial scope is limited to one HD wallet profile: BIP-39 + BIP-32/44,
+path `m/44'/0'/0'` (see specification §9.5). Other wallet profiles are out of
+initial scope unless separately specified and reviewed; do not assume a seed
+from another profile would qualify.
+
 This is technically demanding. The proof system, circuit, proving time, proof
 size, and wallet implementation all need independent review.
 
 ## What if my public key was never exposed?
 
 Your coin may be safer because the attacker does not have the public key needed
-for derivation. BQRP provides a commit-and-reveal path: first commit to a
-post-quantum destination, wait for that commitment to be buried, then reveal
-the public key and claim to the committed destination.
+for derivation. BQRP explores a commit-and-reveal path (claim tier T3,
+**non-normative / experimental**): first commit to a post-quantum destination,
+wait for that commitment to be buried, then reveal the public key and claim to
+the committed destination. T3 is not a settled core claim path and must not be
+relied on as if it were.
 
 This only works if key derivation is slower than the commitment and
 confirmation process. It would not be safe against minute-scale derivation.
@@ -146,7 +171,8 @@ distinguish you from an attacker who derived your private key. The coin would
 remain frozen under this proposal.
 
 If your public key was never exposed and you still control the legacy key,
-commit-and-reveal may help, depending on attacker speed and final rules.
+commit-and-reveal (T3, non-normative / experimental) may help, depending on
+attacker speed and final rules.
 
 ## What post-quantum signature does BQRP use?
 
@@ -163,16 +189,18 @@ That is the preferred outcome if post-quantum outputs are ready and holders
 migrate in time. BQRP addresses the failure case: a break arrives before the
 upgrade and migration are complete, or dormant holders never move.
 
-Shield is insurance for coins that remain in legacy outputs. Rescue and
-Continuity are emergency measures if orderly migration fails.
+Shield is insurance for coins that remain in legacy outputs, and Rescue is
+the core emergency measure if orderly migration fails. Continuity is only an
+appendix research note, not part of the core proposal.
 
 ## How is BQRP different from BIP-360 and BIP-361?
 
 BIP-360 concerns an output type that reduces public-key exposure. BIP-361
 concerns planned migration and legacy-signature sunset.
 
-BQRP focuses on recovery evidence, emergency snapshot claims, and ledger
-continuity after a sudden break. Ideally, BQRP destinations and claim rules
+Core BQRP focuses on recovery evidence and emergency snapshot claims after a
+sudden break; ledger continuity is covered only by the Continuity appendix
+research note. Ideally, BQRP destinations and claim rules
 would align with BIP-360/BIP-361 directions rather than compete with them.
 
 ## How is BQRP different from PACTs and Bitcoin Quantum Parachute?
@@ -182,7 +210,8 @@ commitments and pre-registered post-quantum keys. BQRP acknowledges that prior
 art.
 
 BQRP's claimed contribution is integration only: a common tiered claim
-framework across modules. PACTs, BQP, or ES8 may be simpler and preferable;
+framework across its two core modules. PACTs, BQP, or ES8 may be simpler and
+preferable;
 if so, BQRP should adopt, interoperate with, or defer to them.
 
 ## What triggers the emergency freeze?
@@ -212,8 +241,10 @@ claims. Batch leaf data must be published for the root to be eligible at all,
 and customers should receive inclusion proofs so they can verify that their
 commitments were actually anchored.
 
-A bounded custodian-attestation tier is proposed only for publicly identifiable
-custodial coins. It must not become a general power to assign personal coins.
+A bounded custodian-attestation tier (claim tier T4, **non-normative /
+experimental**) is explored only for publicly identifiable custodial coins.
+T4 is not a settled core claim path and must not be relied on as if it were,
+and it must not become a general power to assign personal coins.
 
 Custody contracts, insolvency, and legal ownership remain outside consensus.
 
@@ -228,14 +259,16 @@ developers are specifically invited to review the failure modes.
 
 ## Could BQRP split Bitcoin?
 
-Yes. Rescue and Continuity are likely hard forks or new-chain
-social-coordination events — BQRP does not claim they are soft forks — and any
-emergency freeze, snapshot, or replay rule could split the network if users
-disagree. BQRP cannot force consensus or decide which chain receives a
-ticker.
+Yes. Rescue is likely a hard fork or new-chain social-coordination event —
+BQRP does not claim it is a soft fork — and any emergency freeze or snapshot
+rule could split the network if users disagree. The Continuity appendix, if
+ever adopted independently, would likewise likely be a hard fork or new-chain
+event. BQRP cannot force consensus or decide which chain receives a ticker.
 
 Modularity is intended to reduce that risk by letting the community evaluate
-Shield, Rescue, and Continuity separately.
+the two core modules, Shield and Rescue, separately from each other and from
+the Continuity appendix. Rejecting Continuity does not affect Shield or
+Rescue.
 
 ## Is AI involved?
 

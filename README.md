@@ -4,18 +4,22 @@ BQRP is an open research proposal for preserving provable Bitcoin ownership if
 secp256k1 private keys become derivable from exposed public keys before Bitcoin
 has completed a post-quantum consensus upgrade.
 
-It is organized as three independently reviewable modules:
+It is organized as two core modules plus an appendix:
 
 1. **Shield** — a pre-commitment recovery registry that lets holders record,
    before an emergency, evidence binding legacy coins to a future
    post-quantum destination.
 2. **Rescue** — an emergency freeze and snapshot-claim framework with tiered
    proofs of ownership.
-3. **Continuity** — evidence-graded handling of suspected quantum theft:
-   decisive excision only where cryptographic or canary-grade evidence exists,
-   and replay of other transactions, without rolling back the entire chain.
 
-![Diagram of the three BQRP modules: Shield pre-commitments before an emergency, Rescue snapshot claims after a proven break, and Continuity evidence-graded replay](assets/bqrp-overview.svg)
+**Appendix: Continuity (independent research note — not part of the core
+BQRP proposal (Shield + Rescue)).** Continuity explores evidence-graded
+handling of suspected quantum theft. It does **not** claim an ability to
+identify general quantum theft; only canary-grade decisive evidence could
+ever justify excision, and unknown or suspected transactions replay as
+legitimate by default. Rejecting Continuity does not affect Shield or Rescue.
+
+![Diagram of the two core BQRP modules, Shield pre-commitments before an emergency and Rescue snapshot claims after a proven break, plus the Continuity appendix on evidence-graded replay](assets/bqrp-overview.svg)
 
 > **Status:** research draft. BQRP is not an activated BIP, has no Bitcoin
 > network consensus, is not production software, and must not be relied on to
@@ -66,7 +70,8 @@ design and review recovery evidence **before** an emergency.
 | Consensus | No Bitcoin network consensus or activation schedule |
 | Reference code | Non-normative state-machine toy only; not consensus code |
 | Release gate | **Not releasable for real funds.** Public review, byte-level specification, independent implementations, and adversarial test vectors are required first |
-| Known blockers | Control-proof profiles per script class; anchor enumeration and batch data availability; Rescue/Continuity state-transition rules (likely hard fork / new-chain coordination); theft-evidence grading and appeal process; post-quantum output and signature selection |
+| Known blockers | Control-proof profiles per script class; anchor enumeration and batch data availability; Rescue state-transition rules (likely hard fork / new-chain coordination); post-quantum output and signature selection. Appendix-only Continuity theft-evidence grading and appeal process are not blockers for Shield or Rescue |
+| Optional examples | `SKIP` is **not** a pass: `examples/regtest_smoke.py` and `examples/mldsa_demo.py` printing `SKIP` means they were not exercised (missing Bitcoin Core / OpenSSL 3.5+), and CI does not run them as passes (see Quickstart) |
 | Cryptography | Algorithm-agile design; no post-quantum signature choice is settled |
 | Security review | Independent review requested; no audit claimed |
 | Production use | **Do not use with real funds** |
@@ -83,18 +88,20 @@ flowchart TD
     D -->|Yes| F[Rescue: freeze exposed legacy spends]
     F --> G[Snapshot UTXO set before proven theft]
     G --> H[Tiered claims into post-quantum outputs]
-    H --> I[Continuity: excise only decisively evidenced theft]
-    I --> J[Replay unaffected legitimate transactions]
+    H --> I[Optional appendix: Continuity excises only canary-grade decisively evidenced theft]
+    I --> J[Replay unknown, suspected, and legitimate transactions as legitimate]
     J --> K[Preserve provable balances and 21M cap]
     H --> L[Unprovable exposed coins remain frozen]
 ```
 
-The modules are deliberately separable. The community could adopt a commitment
-format without adopting an emergency freeze, or adopt snapshot claims without
-adopting Continuity's transaction-replay rules. BQRP should be judged module by
-module, not as an all-or-nothing package.
+The two core modules are deliberately separable, and the Continuity appendix
+is separate from both. The community could adopt a commitment format without
+adopting an emergency freeze, or adopt snapshot claims without adopting
+Continuity's transaction-replay rules. Rejecting Continuity does not affect
+Shield or Rescue. BQRP should be judged core module by core module, not as an
+all-or-nothing package.
 
-## The three modules
+## Two core modules + appendix
 
 ### 1. Shield — pre-commitment recovery registry
 
@@ -158,10 +165,16 @@ Rescue addresses a sudden, proven break. Its sequence is:
 | Tier | Evidence | Intended use |
 | --- | --- | --- |
 | **T1** | Mature, valid control-bound Shield commitment anchored before cutoff, surviving the challenge window | Strongest general recovery path, including exposed-key coins |
-| **T2** | Zero-knowledge proof of wallet-seed knowledge | HD-wallet owners who did not pre-commit |
-| **T3** | Commit-and-reveal using a previously unexposed public key | Unexposed-key coins while derivation is slower than confirmation |
-| **T4** | Bounded custodian or multisig attestation | Publicly identifiable custodial and threshold-script coins only |
+| **T2** | Zero-knowledge proof of wallet-seed knowledge; initial scope limited to one HD wallet profile (BIP-39 + BIP-32/44, path `m/44'/0'/0'`; see specification §9.5) | Owners of that HD wallet profile who did not pre-commit |
+| **T3 (non-normative / experimental)** | Commit-and-reveal using a previously unexposed public key | Unexposed-key coins while derivation is slower than confirmation |
+| **T4 (non-normative / experimental)** | Bounded custodian or multisig attestation | Publicly identifiable custodial and threshold-script coins only |
 | **T5** | No qualifying evidence | No claim; coin remains frozen/unspendable and is not reallocated |
+
+T3 and T4 are **non-normative / experimental**: they are not settled core
+claim paths and must not be relied on as if they were. T2's initial scope is
+limited to the single HD wallet profile above (BIP-39 + BIP-32/44, path
+`m/44'/0'/0'`; see specification §9.5); other wallet profiles are out of
+initial scope unless separately specified and reviewed.
 
 Rescue's freeze, snapshot-claim state, and nullifier set are **likely a hard
 fork or new-chain social-coordination event**, not a soft fork. BQRP does not
@@ -171,47 +184,52 @@ in the [specification](docs/specification.md).
 
 Draft module document: [BQRP-2: Rescue](bips/bqrp-2-rescue.md)
 
-### 3. Continuity — selective theft excision and replay
+### Appendix — Continuity (independent research note)
 
-> **Most speculative module.** Continuity is the least mature and most
-> contestable part of BQRP. It should be read as a question for reviewers —
+> **Appendix: independent research note — not part of the core BQRP proposal
+> (Shield + Rescue).** Continuity is the least mature and most contestable
+> material in this repository. It should be read as a question for reviewers —
 > whether any theft-excision rule can meet an acceptable evidence standard —
-> not as a settled recommendation. Shield or Rescue could be adopted while
+> not as a settled recommendation. Rejecting Continuity does not affect
+> Shield or Rescue; either or both core modules could be adopted while
 > Continuity is rejected outright.
 
-Continuity rejects a full-chain rollback, but it also rejects the idea that
-theft can usually be “proven” from chain heuristics. Suspected theft is
+Continuity does **not** claim an ability to identify general quantum theft.
+It rejects a full-chain rollback, but it also rejects the idea that theft can
+usually be “proven” from chain heuristics. Suspected theft is
 **evidence-graded**:
 
-- decisive excision is permitted only for cryptographic or canary-grade
-  evidence (for example, a spend of a properly constructed canary output, or a
-  publicly verifiable key-derivation demonstration tied to the transaction);
+- only canary-grade decisive evidence could ever justify excision (for
+  example, a spend of a properly constructed canary output, or a publicly
+  verifiable key-derivation demonstration tied to the transaction);
 - dormancy, address clustering, timing, and market behavior are **signals, not
   proof**, and never suffice for excision on their own;
-- unknown or unclassifiable transactions are treated as legitimate for replay:
-  the burden of proof rests on excision, not on the spender;
+- unknown, suspected, or unclassifiable transactions replay as legitimate by
+  default: the burden of proof rests on excision, not on the spender;
 - outputs of decisively excised theft cannot be claimed by the attacker; and
 - transactions dependent on excised inputs fall back to snapshot claims rather
   than creating duplicate value.
 
 False positives, appeals, and who bears the loss when classification is wrong
-are open questions. Like Rescue, Continuity is likely a hard fork or
-new-chain coordination event, and its state-transition rules are not yet
-specified tightly enough for consensus.
+are open questions. If Continuity were ever adopted independently, it would
+likely be a hard fork or new-chain coordination event, and its
+state-transition rules are not specified tightly enough for consensus. None
+of that is a prerequisite for, or a blocker to, Shield or Rescue.
 
-Draft module document: [BQRP-3: Continuity](bips/bqrp-3-continuity.md)
+Appendix research note: [BQRP-3: Continuity](bips/bqrp-3-continuity.md)
 
 ## How BQRP compares
 
 BQRP is a modular integration draft under one evidence framework, not a claim
-to have invented its ingredients; each module can be adopted, replaced, or
-rejected independently, and simpler prior art should win where it covers the
-same ground. See [Prior art](docs/prior-art.md) for sources and detail.
+to have invented its ingredients; each core module can be adopted, replaced,
+or rejected independently, the Continuity appendix can be rejected without
+affecting Shield or Rescue, and simpler prior art should win where it covers
+the same ground. See [Prior art](docs/prior-art.md) for sources and detail.
 
 | Existing work | Approach | What it covers | BQRP delta or relationship |
 | --- | --- | --- | --- |
 | PACTs | Private timestamped BIP-322 address-control proof, later proven post-quantum (e.g. STARK) | Pre-break ownership evidence without moving coins | Direct prior art for Shield and likely simpler and more private; BQRP only adds destination binding, batching/priority rules, and integration with other claim tiers |
-| Bitcoin Quantum Parachute (BQP) | Pre-registered post-quantum second key plus dormant emergency rule and canary trigger | Registration and emergency activation in one design | Direct prior art for Shield/Rescue and arguably a simpler complete package; BQRP separates modules, stays algorithm-agile, and adds tiered snapshot claims |
+| Bitcoin Quantum Parachute (BQP) | Pre-registered post-quantum second key plus dormant emergency rule and canary trigger | Registration and emergency activation in one design | Direct prior art for Shield/Rescue and arguably a simpler complete package; BQRP separates its core modules, stays algorithm-agile, and adds tiered snapshot claims |
 | ES8 | Evidence-graded settlement with escrow/challenge windows, no blanket freeze | Post-trigger spend settlement; published spec, prototype, and second implementation | More complete and implementation-tested as a settlement design; BQRP differs by freezing first and leaving unprovable coins frozen, a policy choice reviewers may reject in ES8's favor |
 | BIP-361 | Scheduled migration to post-quantum outputs, then legacy-signature sunset with rescue concepts | Orderly, planned transition if there is enough warning time | If BIP-361-style migration completes in time, most of BQRP is unnecessary; BQRP only addresses a sudden break before the schedule finishes |
 | Hourglass | Rate-limit spends from exposed-key (especially P2PK) outputs instead of freezing them | Slowing attacker extraction while preserving some spendability | Less disruptive and less confiscation-like than Rescue's freeze, at the cost of letting a patient attacker steal slowly; a possible complement or milder first stage |
@@ -239,6 +257,9 @@ same ground. See [Prior art](docs/prior-art.md) for sources and detail.
 BQRP does not attempt to:
 
 - guarantee recovery of exposed-key coins with no qualifying evidence;
+- identify general quantum theft (the Continuity appendix does not claim this
+  ability; only canary-grade decisive evidence could ever justify excision,
+  and unknown or suspected transactions replay as legitimate by default);
 - decide which chain, ticker, or software release the market should recognize;
 - compensate owners from new issuance, a treasury, or other users' coins;
 - identify the legal owner of a coin or replace courts and custody contracts;
@@ -298,6 +319,15 @@ python3 examples/regtest_smoke.py  # needs Bitcoin Core; anchors on regtest
 python3 examples/mldsa_demo.py     # needs OpenSSL 3.5+; ML-DSA-65 demo
 ```
 
+**`SKIP` is not a pass.** If `examples/regtest_smoke.py` or
+`examples/mldsa_demo.py` prints `SKIP`, that example was **not** exercised
+and has **not** passed: the regtest smoke test was skipped for missing
+Bitcoin Core, or the ML-DSA demo was skipped for missing OpenSSL 3.5+ (or an
+OpenSSL without ML-DSA-65 support). A `SKIP` exit must never be reported as a
+successful run of either example, and CI does not run them as passes. The
+machine-readable vectors exercised by the test suite are in
+[test-vectors/bqrp-test-vectors.json](test-vectors/bqrp-test-vectors.json).
+
 See [Implementation notes](docs/implementation-notes.md) for what these
 do and do not prove.
 
@@ -305,6 +335,10 @@ do and do not prove.
 
 - [Specification](docs/specification.md) — modular protocol design, claim
   rules, provisional parameters, and open questions.
+- [State machine and invariants](docs/state-machine.md) — state transitions
+  and the invariants reviewers should check them against.
+- [Public review checklist](docs/review-checklist.md) — checklist for public
+  reviewers, including what would falsify each claim.
 - [Threat model](docs/threat-model.md) — attacker capabilities, assumptions,
   attack paths, mitigations, and residual risks.
 - [Prior art](docs/prior-art.md) — relationship to BIP-360, BIP-361, PACTs,
@@ -318,10 +352,13 @@ do and do not prove.
   design, Bitcoin Core cross-check limits, regtest anchor smoke test, and
   the ML-DSA-65 candidate-scheme demo.
 
-Module drafts:
+Core module drafts:
 
 - [BQRP-1: Shield](bips/bqrp-1-shield.md)
 - [BQRP-2: Rescue](bips/bqrp-2-rescue.md)
+
+Appendix (independent research note, not part of the core proposal):
+
 - [BQRP-3: Continuity](bips/bqrp-3-continuity.md)
 
 ## Review requested
@@ -342,7 +379,11 @@ The most valuable criticism will identify:
 - a governance assumption that should not be embedded in consensus.
 
 Please read the [review guide](docs/review-guide.md) before opening a detailed
-technical issue.
+technical issue, work through the
+[Public review checklist](docs/review-checklist.md), and check transitions
+against the [State machine and invariants](docs/state-machine.md). Review of
+the Continuity appendix is optional and separate: rejecting Continuity does
+not affect Shield or Rescue.
 
 ## Authorship and disclosure
 

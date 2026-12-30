@@ -160,3 +160,95 @@ either one — for example by publishing control proofs at registration
 time, or by making claim finalization depend on global data
 availability — should be treated as a breaking design change and
 reviewed as such.
+
+## SKIP is not PASS
+
+The two optional examples above can exit 0 without exercising anything.
+This is deliberate — casual readers and CI without Bitcoin Core or a
+new OpenSSL should not be blocked — but it must never be reported as
+success:
+
+- `examples/regtest_smoke.py` prints `SKIP` and exits 0 when Bitcoin
+  Core is not found. A `SKIP` means no regtest node was started, no
+  anchor transaction was constructed, and nothing about the anchor
+  format was validated in that run.
+- `examples/mldsa_demo.py` prints `SKIP` and exits 0 when OpenSSL is
+  missing, older than 3.5, or unable to generate ML-DSA-65 keys. A
+  `SKIP` means no ML-DSA signature was produced or verified in that
+  run.
+- Exit code 0 from either script therefore means only "did not fail".
+  A pass is the script's real success output in an environment that
+  has the dependency. CI does not run these examples as passes, and
+  neither should a reviewer, a release note, or a status table.
+- When reporting results, write `SKIP` explicitly with the missing
+  dependency (and version, where the script prints one), or quote the
+  real output. "All examples pass" based on `SKIP` output is a false
+  claim about this repository.
+
+The unit test suite (`make check`) has no equivalent skip path for its
+core assertions: a green run means those toy-model tests actually ran.
+It still proves bookkeeping only, for the reasons in the
+[state machine](state-machine.md) §8–§9. Reproduction steps for
+reviewers are collected in the [review checklist](review-checklist.md).
+
+## Test vectors
+
+Deterministic test vectors live at
+[`test-vectors/bqrp-test-vectors.json`](../test-vectors/bqrp-test-vectors.json)
+(schema `bqrp-test-vectors/v2`), generated from fixed public inputs by
+`src/bqrp/vectors.py`:
+
+```bash
+make vectors
+git diff -- test-vectors/bqrp-test-vectors.json
+```
+
+- `make vectors` regenerates the file; on an unmodified checkout the
+  diff must be empty. The test suite enforces this
+  (`test_vector_file_matches_generator`), so an encoding change that
+  is not accompanied by regenerated vectors fails `make check`.
+- Coverage is narrow: one tagged hash, one commitment (including
+  control-message and serialized-preimage hex), one three-leaf Merkle
+  tree with an inclusion proof, and one claim nullifier. There are no
+  vectors for the snapshot archive, registry selection, claim-ledger
+  transitions, or Continuity replay, and no invalid/adversarial
+  vectors. Independent implementations can check byte-level agreement
+  for the covered encodings and nothing more.
+- All salts and control proofs in the vectors are fixed public test
+  data. They must never be used for a real commitment.
+- The vectors pin this toy model's provisional encodings for review
+  and regression testing. They are not a frozen consensus format, and
+  matching them does not make an implementation consensus-compatible,
+  because no consensus format exists yet.
+
+## Encoding versions are frozen for this draft
+
+Every domain-separation tag and format string in the prototype carries
+an explicit version, and those versions are **frozen for this draft**:
+changing any byte layout, field order, or tag meaning under the same
+version string is a breaking change that must instead introduce a new
+version, regenerate the test vectors, and be called out in the
+changelog. Silent redefinition would make previously anchored
+commitments and published vectors ambiguous — exactly the failure the
+version strings exist to prevent.
+
+| Encoding | Version string |
+| --- | --- |
+| Commitment | `BQRP/commitment/v1` (commitment version 1) |
+| Control message | `BQRP/control-message/v1` |
+| Control-proof hash | `BQRP/control-proof/v1` |
+| Destination descriptor hash | `BQRP/pq-destination-descriptor/v1` |
+| Claim nullifier | `BQRP/claim-nullifier/v1` |
+| Merkle leaf / node / root | `BQRP/merkle-leaf/v1`, `BQRP/merkle-node/v1`, `BQRP/merkle-root/v1` |
+| Archive coin / empty root / archive ID | `BQRP/archive-coin/v1`, `BQRP/archive-empty/v1`, `BQRP/archive/v1` |
+| Snapshot archive format | `bqrp-snapshot-archive/v1` |
+| Test-vector schema | `bqrp-test-vectors/v2` |
+
+"Frozen for this draft" is not "frozen as a standard". These encodings
+remain provisional, non-normative, and unreviewed as consensus formats
+(specification §8.2, §16); a future byte-level specification may
+replace all of them, under new version strings, before any activation.
+What the freeze guarantees is narrower: within this repository, a
+given version string always means the same bytes, so reviewers,
+vectors, and any independent implementation of the toy model are
+talking about the same thing.
