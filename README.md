@@ -4,7 +4,7 @@ BQRP is an open research proposal for preserving provable Bitcoin ownership if
 secp256k1 private keys become derivable from exposed public keys before Bitcoin
 has completed a post-quantum consensus upgrade.
 
-It is organized as two core modules plus an appendix:
+The published v0.2 approach is organized as two core modules plus an appendix:
 
 1. **Shield** — a pre-commitment recovery registry that lets holders record,
    before an emergency, evidence binding legacy coins to a future
@@ -26,7 +26,34 @@ legitimate by default. Rejecting Continuity does not affect Shield or Rescue.
 > protect real funds. Nothing in this repository changes Bitcoin's current
 > rules.
 
-## Narrow review profile v2
+## v0.3 Migration First — experimental opt-in P2WSH profile
+
+This branch introduces a separate alternative to the v0.2 registry/freeze
+research: voluntary funding of a native P2WSH output whose exact witness
+script commits to an independent ML-DSA-65 key. After a hypothetical
+consensus activation, spending that output requires both the existing
+ECDSA signature and a real post-quantum signature; no snapshot, separate
+claim ledger, confiscation, or historical rewrite is proposed by v0.3.
+
+**Not activated. Not a wallet or consensus implementation. Do not fund these
+outputs with real bitcoin.** Before any new consensus rule activates, old
+Bitcoin nodes accept an ECDSA-only spend, even if an opening is missing.
+The prototype checks a narrow single-input, single-output transaction subset
+with real cryptographic verification. No automatic activation, unregistered
+legacy recovery, or arbitrary transaction validation is implemented.
+
+- [v0.3 byte-level research specification](docs/migration-first-v3.md)
+- [Threat model and release gates](docs/migration-first-v3.md#8-remaining-blockers)
+- [Reproduction and verification record](docs/validation-migration-v3.md)
+- `make migration-check` (strict real OpenSSL ML-DSA tests and independent fixture)
+- `make migration-regtest` (requires `BITCOIND` and `BITCOIN_CLI` or PATH)
+
+The [published v0.2.0 research profile](https://github.com/beyondgold21/bqrp/releases/tag/v0.2.0)
+remains the earlier snapshot-recovery alternative; all text below describes
+v0.2 and historical material, not v0.3 consensus or wallet behavior. The
+v0.3 alpha is local engineering material, not a new public release.
+
+## Narrow review profile v2 (historical alternative)
 
 [Review profile v2](docs/review-profile-v2.md) is the current, narrowed
 scope for review. It addresses second-round counterexamples with direct

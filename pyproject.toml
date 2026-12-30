@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bqrp"
-version = "0.1.0"
-description = "Non-normative toy research prototype for the Bitcoin Quantum Recovery Protocol (BQRP)"
+version = "0.3.0a1"
+description = "Research-only BQRP prototype: opt-in dual authorization and historical models"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "BSD-2-Clause" }

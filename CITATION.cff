@@ -5,25 +5,19 @@ message: >-
   been submitted to, assigned by, or endorsed by the Bitcoin BIP process.
 title: "Bitcoin Quantum Recovery Protocol (BQRP)"
 abstract: >-
-  BQRP is a set of three modular research drafts for preserving provable
-  Bitcoin ownership if a cryptographically relevant quantum computer can
-  derive secp256k1 private keys from exposed public keys before Bitcoin
-  completes a consensus upgrade: a pre-commitment recovery registry
-  (Shield), an emergency freeze and snapshot-claim procedure (Rescue),
-  and selective theft excision with legitimate-transaction replay
-  (Continuity). "Lossless" means balance-preserving before fees and
-  costs, and only for qualifying owners who can present proof a quantum
-  attacker cannot forge; exposed coins with no qualifying proof
-  presented are dormant (legacy spend frozen, a later qualifying proof
-  may claim, never reallocated). This is an unreleased research draft (pre-0.1.0); no
-  version has been published yet.
+  BQRP is open research on Bitcoin quantum migration and recovery.
+  The unreleased v0.3 alpha explores an opt-in native P2WSH template
+  with additional post-quantum spend authorization. Version 0.2.0
+  is the published narrow Shield/Rescue research pre-release, with
+  Continuity an independent appendix. Neither version is activated
+  consensus software or safe to use with real funds.
 type: software
 authors:
   - family-names: Chen
     given-names: Sheng Yen
     email: yen@beyondgold21.com
     affiliation: Beyondgold21 Co., Ltd.
-version: 0.1.0-dev
+version: 0.3.0-alpha.1
 license: BSD-2-Clause
 keywords:
   - bitcoin

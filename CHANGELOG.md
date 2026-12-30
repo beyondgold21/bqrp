@@ -11,12 +11,17 @@ community consensus.
 
 ## [Unreleased]
 
-Everything below is part of the **unreleased 0.1.0 research draft** now in
-preparation. No version has been released yet, so there is no release date
-and no release link; the 0.1.0 heading will be added here only when that
-snapshot is actually published. The drafts are **not** submitted or
-assigned BIPs, **not** activated on any Bitcoin network, and **not**
-suitable for mainnet funds.
+### v0.3.0-alpha.1 (unreleased engineering candidate)
+
+- Add voluntary native P2WSH dual-authorization spend experiment with
+  independent ML-DSA-65 key commitment and actual OpenSSL verification.
+- Keep ordinary UTXO semantics; no snapshot ledger or emergency freeze
+  enters the v0.3 candidate. Add independent byte fixture, adversarial
+  unit tests and isolated real Bitcoin Core regtest.
+- The v0.3 validator is not Bitcoin Core or activated consensus code.
+  The v0.2.0 pre-release remains unchanged.
+
+## [0.2.0] — 2026-12-30 (pre-release)
 
 ### Changed in narrow review profile v2
 
