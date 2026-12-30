@@ -95,10 +95,12 @@ def build_anchor_payload(height: int, txid: str, vout: int, amount_sats: int) ->
 
 
 class RegtestNode:
-    def __init__(self, bitcoind: str, bitcoin_cli: str, datadir: Path) -> None:
+    def __init__(self, bitcoind: str, bitcoin_cli: str, datadir: Path,
+                 extra_args: tuple[str, ...] = ()) -> None:
         self.bitcoind = bitcoind
         self.bitcoin_cli = bitcoin_cli
         self.datadir = datadir
+        self.extra_args = extra_args
         self.rpc_port = free_port()
         self.process: subprocess.Popen[bytes] | None = None
 
@@ -137,6 +139,7 @@ class RegtestNode:
                 "-dnsseed=0",
                 f"-rpcport={self.rpc_port}",
                 "-fallbackfee=0.0002",
+                *self.extra_args,
             ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
